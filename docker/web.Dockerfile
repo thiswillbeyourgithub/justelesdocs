@@ -34,7 +34,7 @@
 # ssh VPS 'sudo docker load'`).
 # Pinned to a patch release so two builds agree; bump it on purpose. 2.11.6 is
 # the one to skip (an HTTP/2 proxy crash its successor fixed).
-ARG CADDY_VERSION=2.11.7
+ARG CADDY_VERSION=2.11.9
 
 FROM caddy:${CADDY_VERSION}-builder-alpine AS builder
 # Pinned to a commit, because v0.1.0 is still the module's only tag and the
