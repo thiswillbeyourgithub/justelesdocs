@@ -29,6 +29,11 @@ FROM node:26-alpine
 # depend on being root at runtime. Read-only rootfs, no writable path needed:
 # the service writes nothing, not even a log file (stdout only).
 ENV NODE_ENV=production
+# The service only needs node: drop the bundled npm/yarn/corepack (their vendored deps are the
+# image's only trivy HIGHs) and pull Alpine security fixes the node tag may lag behind on.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 COPY server/ /app/server/
 COPY src/search.js src/i18n.js src/paths.js src/store.js src/urlstate.js /app/src/

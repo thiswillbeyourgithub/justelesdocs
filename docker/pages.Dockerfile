@@ -41,7 +41,11 @@ WORKDIR /app
 # ("Maltraitancesexuelle") and puts punctuation on lines of its own, which every
 # ruled table the chunker reads goes through. Plain get_text() was unchanged.
 ARG PYMUPDF_VERSION=1.28.2
-RUN pip install --no-cache-dir --no-compile --no-deps pymupdf==${PYMUPDF_VERSION}
+# apt upgrade: the python base image lags behind Debian security fixes.
+# pip is only needed at build time: uninstalling it drops its vendored urllib3/msgpack/setuptools (trivy HIGHs).
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+ && pip install --no-cache-dir --no-compile --no-deps pymupdf==${PYMUPDF_VERSION} \
+ && pip uninstall -y pip
 
 COPY server/pages.py /app/server/pages.py
 
