@@ -76,7 +76,7 @@ It is also where the `access` tier is enforced, which is the only place it can b
 
 **`scripts/changelog.py`** compiles the release notes into `dist/www/changelog.json` (plus a zeroed-mtime `.gz` for Caddy), imported by `stage.py` rather than a step of its own, so no staged tree can carry stale or missing notes. The notes are `docs/changelog/<version>/changelog.md` with the root `VERSION`, or the corpus's own `$CORPUS_DIR/changelog/` and `$CORPUS_DIR/VERSION` when it ships them, which then replace the software's. It refuses when the version has no notes, when a file does not parse, or when a bullet lacks its French line. `stage.py` also writes `dist/www/app-version.js` from that version.
 
-**`scripts/vendor.py`** fetches pdf.js from a pinned archive, verifies its SHA-256 and extracts an allow-list of members into `vendor/pdfjs/`. An allow-list rather than an exclude list, because the failure mode of a missed exclusion is shipping something.
+**`scripts/vendor.py`** fetches pdf.js from a pinned archive, verifies its SHA-256 and extracts an allow-list of members into `vendor/pdfjs/`. An allow-list rather than an exclude list, because the failure mode of a missed exclusion is shipping something. `vendor/fonts/atkinson-hyperlegible-next/` is the one vendored tree it does not manage: the UI font's two variable woff2 files and their OFL licence, committed by hand and declared with `@font-face` in `src/app.css`.
 
 ## What `dist/index/` is
 

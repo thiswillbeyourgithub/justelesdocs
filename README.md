@@ -141,7 +141,7 @@ The gates complement the tests: `verify_chunks.py`, `check_served.py` and `check
 
 ## Credits
 
-Developed with [Claude Code](https://claude.com/claude-code). PDF rendering by [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), vendored in `vendor/pdfjs/`.
+Developed with [Claude Code](https://claude.com/claude-code). PDF rendering by [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), vendored in `vendor/pdfjs/`. Typeface [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) by the Braille Institute (SIL OFL 1.1), vendored in `vendor/fonts/`.
 
 ## License
 

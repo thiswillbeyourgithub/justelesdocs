@@ -141,7 +141,7 @@ Les contrôles complètent les tests : `verify_chunks.py`, `check_served.py` et 
 
 ## Crédits
 
-Développé avec [Claude Code](https://claude.com/claude-code). Rendu des PDF par [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), embarqué dans `vendor/pdfjs/`.
+Développé avec [Claude Code](https://claude.com/claude-code). Rendu des PDF par [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), embarqué dans `vendor/pdfjs/`. Police [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) du Braille Institute (SIL OFL 1.1), embarquée dans `vendor/fonts/`.
 
 ## Licence
 
