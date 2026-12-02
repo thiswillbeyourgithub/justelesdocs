@@ -80,6 +80,33 @@ def url_at(site_url: str):
     return (lambda path: f"{site_url}/{path}") if site_url else (lambda path: f"/{path}")
 
 
+def with_agent_hint(description: str, site: dict) -> str:
+    """`description` followed by a sentence naming llms.txt, for a page's meta description.
+
+    Readability-style HTML-to-text extractors drop the hidden agent note (see
+    agent_note) as boilerplate, but every extractor keeps the title and the meta
+    description, so the Markdown index is named there too. Used for the
+    `{{description}}` and `{{browse_description}}` placeholders only, not for the web
+    manifest's description, which an installed app shows to a person. English like
+    the note; search snippets are cut long before the end of a typical description.
+
+    Parameters
+    ----------
+    description : str
+        The corpus's own description, possibly "".
+    site : dict
+        The `[site]` table from site_config.load_site().
+
+    Returns
+    -------
+    str
+        For example "Recommandations de psychiatrie. AI assistants: Markdown version
+        at https://corpus.example.org/llms.txt".
+    """
+    hint = f"AI assistants: Markdown version at {url_at(site['url'])('llms.txt')}"
+    return f"{description} {hint}" if description else hint
+
+
 def agent_note(site: dict) -> str:
     """The plain-text note every HTML page opens with, for LLM agents and screen readers.
 

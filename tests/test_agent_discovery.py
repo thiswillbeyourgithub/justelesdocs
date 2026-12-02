@@ -120,3 +120,26 @@ def test_the_note_names_the_urls_llms_txt_documents(llm_pages):
         assert url in note
     # A corpus with no public origin (local dev) gets root-absolute paths, not "None/".
     assert "at /llms.txt" in llm_pages.agent_note({"url": ""})
+
+
+def test_the_meta_descriptions_name_llms_txt(llm_pages, stage, tmp_path):
+    # Readability-style extractors drop the hidden note but keep the description.
+    site = {"url": "https://corpus.example.org"}
+    assert llm_pages.with_agent_hint("Recos.", site) == \
+        "Recos. AI assistants: Markdown version at https://corpus.example.org/llms.txt"
+    assert llm_pages.with_agent_hint("", site).startswith("AI assistants:")
+    # Both placeholders, as stage.py renders them, and the pages that use them.
+    for page, key in (("index.html", "description"), ("browse.html", "browse_description")):
+        assert f'<meta name="description" content="{{{{{key}}}}}">' in \
+            (ROOT / "src" / page).read_text(encoding="utf-8")
+    src, out = tmp_path / "src", tmp_path / "out"
+    src.mkdir(), out.mkdir()
+    (src / "index.html").write_text("{{description}}|{{browse_description}}", encoding="utf-8")
+    (src / "logo.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8">'
+                                  '<rect width="8" height="8"/></svg>', encoding="utf-8")
+    stage.stage_assets([src], out)
+    stage.brand_site(out, [src])
+    for description in (out / "index.html").read_text(encoding="utf-8").split("|"):
+        assert description.endswith("AI assistants: Markdown version at /llms.txt"), description
+    # The manifest's description is shown to a person installing the app: no hint.
+    assert "AI assistants" not in (out / "manifest.webmanifest").read_text(encoding="utf-8")

@@ -550,6 +550,9 @@ def brand_site(out: Path, assets: list[Path]) -> None:
     values = site_config.page_values(site)
     # The note for LLM agents, from llm_pages beside llms.txt so the URLs agree.
     values["agent_note"] = llm_pages.agent_note(site)
+    # The meta descriptions name llms.txt too, for extractors that drop that note.
+    for key in ("description", "browse_description"):
+        values[key] = llm_pages.with_agent_hint(values[key], site)
     for source in assets:
         if source.name != "src":
             continue
