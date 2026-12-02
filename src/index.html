@@ -12,6 +12,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
+<!-- For LLM agents: the Markdown twin, typed text/markdown, the type agent harnesses
+     look for when they follow rel=alternate. docker/Caddyfile also sends a Link header
+     naming this exact page's twin. -->
+<link rel="alternate" type="text/markdown" title="llms.txt" href="llms.txt">
 <!-- Runtime config. In production Caddy serves the container-rendered version of
      this path from a tmpfs; the file in src/ is the local-dev fallback. Loaded
      before the modules so window.__APP_CONFIG__ exists when they read it. -->
@@ -31,6 +35,10 @@
 <script type="module" src="changelog.js"></script>
 </head>
 <body data-page="search">
+<!-- First thing in <body>, for LLM agents and screen readers: the page is drawn by
+     JavaScript, so a fetch tool reading it as text sees nothing else. Text from
+     scripts/lib/llm_pages.py agent_note, hidden by clipping (app.css). -->
+<div id="agent-note" class="visually-hidden"><p>{{agent_note}}</p></div>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="./">{{brand}}<span>{{brand_em}}</span>{{brand_after}}</a>

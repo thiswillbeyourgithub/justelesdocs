@@ -548,6 +548,8 @@ def brand_site(out: Path, assets: list[Path]) -> None:
     site = site_config.load_site()
     strings = site_config.load_strings(site["languages"], corpus_path("strings"))
     values = site_config.page_values(site)
+    # The note for LLM agents, from llm_pages beside llms.txt so the URLs agree.
+    values["agent_note"] = llm_pages.agent_note(site)
     for source in assets:
         if source.name != "src":
             continue

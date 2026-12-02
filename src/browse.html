@@ -13,6 +13,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
+<!-- For LLM agents: the Markdown twin, typed text/markdown, the type agent harnesses
+     look for when they follow rel=alternate. docker/Caddyfile also sends a Link header
+     naming this exact page's twin. -->
+<link rel="alternate" type="text/markdown" title="Every document (Markdown)" href="api/doc/">
 <script src="app-config.js"></script>
 <script src="app-version.js"></script>
 <!-- The corpus's branding, languages and string overlay (window.__SITE__),
@@ -23,6 +27,10 @@
 <script type="module" src="changelog.js"></script>
 </head>
 <body data-page="browse">
+<!-- First thing in <body>, for LLM agents and screen readers: the page is drawn by
+     JavaScript, so a fetch tool reading it as text sees nothing else. Text from
+     scripts/lib/llm_pages.py agent_note, hidden by clipping (app.css). -->
+<div id="agent-note" class="visually-hidden"><p>{{agent_note}}</p></div>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="./">{{brand}}<span>{{brand_em}}</span>{{brand_after}}</a>

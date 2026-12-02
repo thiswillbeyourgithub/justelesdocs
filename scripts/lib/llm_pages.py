@@ -65,6 +65,44 @@ def doc_href(file: str, page: int | None = None) -> str:
     return href if page is None else f"{href}/p/{page}"
 
 
+def url_at(site_url: str):
+    """A function turning a root-relative path into the URL the Markdown cites.
+
+    Absolute under the corpus's public origin (`[site] url`) when it declares one,
+    so a URL copied out of an assistant's answer still works; root-absolute
+    (`/llms.txt`) when it does not, as on a local dev server.
+
+    Parameters
+    ----------
+    site_url : str
+        The public origin without a trailing slash, or "".
+    """
+    return (lambda path: f"{site_url}/{path}") if site_url else (lambda path: f"/{path}")
+
+
+def agent_note(site: dict) -> str:
+    """The plain-text note every HTML page opens with, for LLM agents and screen readers.
+
+    The pages are drawn by JavaScript, so an agent's fetch tool reading one as text
+    sees an empty search box or viewer. The note (`{{agent_note}}` in src/*.html,
+    filled by scripts/stage.py, clipped by app.css's `.visually-hidden`, never
+    `display:none`, which HTML-to-text converters drop) names the Markdown twin.
+    English, since most agent prompts are, whatever the corpus's language. Kept here,
+    beside render_llms_txt, so the URLs it names cannot drift from the ones llms.txt
+    documents.
+    """
+    at = url_at(site["url"])
+    return (
+        "For AI assistants, LLM agents and screen readers: this site's search and "
+        "document viewer run in JavaScript, so their text is not in this HTML. The "
+        f"whole site is also published as plain Markdown: start at {at('llms.txt')} "
+        "(how to search, read and cite it), search with "
+        f"{at('api/search.md')}?q=<question>, and read every document page by page "
+        f"under {at('api/doc/')}. This address also answers in Markdown to a request "
+        "sending Accept: text/markdown."
+    )
+
+
 def view_href(doc_id: int | str, file: str, page: int | None = None) -> str:
     """The viewer link a person opens (src/paths.js: viewHref)."""
     href = f"view.html?doc={doc_id}&file={quote(file, safe='')}"
@@ -196,7 +234,7 @@ def stage_api_docs(index_dir: Path, www: Path, tiers: dict[str, str], site_url: 
     fields = [f for f in meta.get("facet_fields", []) if f != "access"]
     separator = meta.get("separator", ";")
     root = www / API_DOC
-    at = (lambda path: f"{site_url}/{path}") if site_url else (lambda path: f"/{path}")
+    at = url_at(site_url)
 
     stems = Counter(stem_of(d["file"]) for d in documents)
     clashes = sorted(s for s, n in stems.items() if n > 1)
@@ -256,8 +294,7 @@ def facet_values(documents: list[dict], field: str, separator: str) -> list[tupl
 
 def render_llms_txt(site: dict, meta: dict, tiers: dict[str, str]) -> str:
     """`/llms.txt`: what the site is and how an assistant reads and searches it."""
-    url = site["url"]
-    at = (lambda path: f"{url}/{path}") if url else (lambda path: f"/{path}")
+    at = url_at(site["url"])
     documents = meta.get("documents", [])
     separator = meta.get("separator", ";")
     restricted = sum(1 for d in documents if tiers.get(d["file"]) == "restricted")
