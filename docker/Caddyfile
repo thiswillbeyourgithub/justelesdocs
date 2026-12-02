@@ -72,6 +72,68 @@
 		}
 	}
 
+	# --- Pointing LLM agents at the Markdown ------------------------------------
+	# The pages are drawn by JavaScript, so an agent fetching / or a view.html link
+	# reads an empty shell. No single convention is honoured by every LLM or agent
+	# harness, so each page's Markdown twin (llms.txt, /api/search.md, /api/doc/...) is
+	# named at every layer one might look at, each independent of the others.
+	#
+	# The twin of each page, from the request URI ({uri} = path and query): the one
+	# table the Link header, the negotiation and the tests read. First match wins.
+	#   /?q=sertraline&year=2015-        -> /api/search.md?q=sertraline&year=2015-
+	#     (llms.txt promises search.md takes the search page's own query string)
+	#   / or /index.html, no question    -> /llms.txt
+	#   /browse.html                     -> /api/doc/ (every document)
+	#   /view.html?doc=3&file=X.pdf&chunk=5&p=12  -> /api/doc/X/p/12
+	#   /view.html?doc=3&file=X.pdf      -> /api/doc/X
+	# The view rows read `file` RAW from the query: viewHref (src/paths.js) writes it
+	# with encodeURIComponent, which is also how apiDocHref spells the page path, so
+	# the encoded stem drops straight into /api/doc/ (and a name with spaces or
+	# accents stays one valid path). `p` must follow `file`, the order viewHref
+	# writes; a hand-reordered link falls to the document's index, still a twin. A
+	# restricted document has no /api/doc/ page, so its twin answers not_found.md,
+	# the document list, under a 404. tests/test_agent_discovery.py replays the
+	# regexps on links built the way paths.js builds them.
+	map {uri} {md_twin} {
+		~^/(?:index\.html)?\?((?:[^&]*&)*q=[^&].*)$ /api/search.md?${1}
+		~^/(?:index\.html)?(?:\?.*)?$ /llms.txt
+		~^/browse\.html(?:\?.*)?$ /api/doc/
+		~^/view\.html\?(?:[^&]*&)*file=([^&]+?)(?i:\.pdf)(?:&[^&]*)*?&p=(\d+)(?:&.*)?$ /api/doc/${1}/p/${2}
+		~^/view\.html\?(?:[^&]*&)*file=([^&]+?)(?i:\.pdf)(?:&.*)?$ /api/doc/${1}
+		default ""
+	}
+	@has_twin not vars {md_twin} ""
+
+	# Addresses an agent guesses when it knows the llms.txt convention, or the
+	# `<page>.md` habit some sites follow: the overview, and the browse page's list.
+	@llms_alias path /.well-known/llms.txt /llms-full.txt /llm.txt /llms.md /index.md /index.html.md
+	rewrite @llms_alias /llms.txt
+	@browse_md path /browse.md /browse.html.md
+	rewrite @browse_md /api/doc/
+
+	# The page names its twin. A rel=alternate typed text/markdown is what agent
+	# harnesses look for; X-Llms-Txt is a cheap extra hint. Vary because the same URL
+	# answers HTML or Markdown depending on the two headers (negotiation below), so a
+	# shared cache must not hand a browser the Markdown, or an agent the HTML.
+	header @has_twin Link `<{md_twin}>; rel="alternate"; type="text/markdown"; title="This page as Markdown"`
+	header @has_twin X-Llms-Txt /llms.txt
+	header @has_twin Vary "Accept, User-Agent"
+
+	# Content negotiation: the page answers its twin when the request asks for
+	# Markdown (Accept: text/markdown), or comes from a named AI agent fetching for a
+	# person or a bare HTTP library (curl, python-requests, ...: an agent's fetch
+	# tool, never a person's browser). Browsers, search engines and link-preview bots
+	# keep the HTML: serving Googlebot different content than a browser would be
+	# cloaking, so a new agent UA is one more alternative in the regexp, never a
+	# search bot. The rewrite lands on the public paths, so the twin goes through its
+	# usual handle below: /api/search.md keeps its own tighter rate zone (searchmd),
+	# /api/doc/ and /llms.txt their umami count (count_ai_read).
+	@agent_md {
+		not vars {md_twin} ""
+		expression `header_regexp('Accept', '(?i)text/(x-)?markdown') || header_regexp('User-Agent', '(?i)(ChatGPT-User|OAI-SearchBot|GPTBot|Claude-User|Claude-SearchBot|ClaudeBot|Claude-Web|anthropic-ai|Perplexity-User|PerplexityBot|MistralAI-User|Google-NotebookLM|DuckAssistBot|cohere-ai|YouBot|Meta-ExternalFetcher|CCBot|^curl/|^Wget/|^python-requests/|^python-httpx/|^Python-urllib/|^aiohttp/|^node-fetch/|^undici|^node$|^axios/|^Go-http-client/|^HTTPie/|^Deno/|^Bun/)')`
+	}
+	rewrite @agent_md {md_twin}
+
 	# Runtime app config (window.__APP_CONFIG__) is rendered from the container
 	# environment by docker/entrypoint.sh into /gen, a writable tmpfs, at startup;
 	# serve THAT for /app-config.js rather than any static fallback in /srv.
@@ -256,6 +318,30 @@
 	# content-hashed vector files that used to be immutable here are no longer
 	# served at all: the search service reads them from disk.)
 	header Cache-Control "no-cache"
+
+	# An unknown address outside /api/ (a guessed path, a stale link) answers a short
+	# Markdown page naming the way in, rather than Caddy's empty 404: the reader of an
+	# empty 404 is more often an agent guessing a URL than a person. Under /api/ the
+	# routes above answer their own 404s (not_found.md for /api/doc/, a bare 404 for
+	# the rest), which are responses rather than errors, so this never fires there.
+	# handle_errors runs outside the main route, so none of the headers above apply:
+	# hence its own nosniff. The URLs are built from {host}, since this Caddyfile
+	# serves whichever corpus is deployed.
+	handle_errors 404 {
+		header Content-Type "text/markdown; charset=utf-8"
+		header X-Content-Type-Options "nosniff"
+		respond <<MD
+			# 404: no page at this address
+
+			This site searches a corpus of documents (PDF) by meaning, and publishes it
+			as Markdown for AI assistants and LLM agents:
+
+			- https://{host}/llms.txt: how the site works, how to search it, how to cite it.
+			- https://{host}/api/search.md?q=<question>: the best passages for a question.
+			- https://{host}/api/doc/: every document, with one Markdown page per PDF page.
+			- https://{host}/: the search page, for a person.
+			MD 404
+	}
 
 	log {
 		output stdout
