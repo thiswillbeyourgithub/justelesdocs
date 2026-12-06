@@ -38,15 +38,15 @@ export function originOf(host) {
 }
 
 /**
- * `body` under the index's byline (scripts/lib/site_config.py `byline`), when it
- * carries one: the same first line scripts/lib/llm_pages.py gives the static pages.
+ * `body` under the index's byline and credit note (scripts/lib/site_config.py), when
+ * it carries a byline: the same head scripts/lib/llm_pages.py gives the static pages.
  *
  * @param {object|undefined} meta - The loaded index's meta.json.
  * @param {string} body
  */
 export function withByline(meta, body) {
-  const line = meta && meta.byline;
-  return line ? `${line}\n\n${body}` : body;
+  if (!meta || !meta.byline) return body;
+  return `${[meta.byline, meta.credit_note].filter(Boolean).join("\n")}\n\n${body}`;
 }
 
 /** Collapse a cell's `;`-separated values to a readable list. */

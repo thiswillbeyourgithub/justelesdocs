@@ -35,6 +35,9 @@ test("an open passage links to its page text; a restricted one does not", () => 
 
 test("the byline heads the answer when the index carries one (tests/test_llm_pages.py pins the static pages)", () => {
   assert.equal(withByline({ byline: "Docs, par Jane Doe" }, "# Search: q\n"), "Docs, par Jane Doe\n\n# Search: q\n");
+  assert.equal(withByline({ byline: "Docs, par Jane Doe", credit_note: "Credit it." }, "# Search: q\n"),
+    "Docs, par Jane Doe\nCredit it.\n\n# Search: q\n");
+  assert.equal(withByline({ byline: "", credit_note: "Credit it." }, "# Search: q\n"), "# Search: q\n");
   assert.equal(withByline({}, "# Search: q\n"), "# Search: q\n");
   assert.equal(withByline(undefined, "# Search: q\n"), "# Search: q\n");
 });

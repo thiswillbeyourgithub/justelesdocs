@@ -1387,6 +1387,7 @@ def main(chunks: Path, vectors: Path, manifest: Path, out: Path, dims: int,
                                                  max_rows=NO_SECTION_ROW)
     n_pages = 0 if page_matrix is None else int(page_matrix.shape[0])
     n_section_rows = 0 if section_matrix is None else int(section_matrix.shape[0])
+    site = site_config.load_site()
 
     write_gzipped(index_dir / "meta.json", json.dumps({
         "format_version": INDEX_FORMAT_VERSION,
@@ -1453,8 +1454,10 @@ def main(chunks: Path, vectors: Path, manifest: Path, out: Path, dims: int,
         "range_fields": policy["range_fields"],
         # What every Markdown page for AI assistants starts with (lib/llm_pages.py and
         # server/markdown.mjs), carried here because the search service mounts nothing
-        # but the index. "" when [site] names no author.
-        "byline": site_config.byline(site_config.load_site()),
+        # but the index. "" when [site] names no author. The credit note is the line
+        # under it, asking the assistant to name that source to the person.
+        "byline": site_config.byline(site),
+        "credit_note": site_config.credit_note(site),
         "documents": [
             {"id": i, "file": d.file, "chunk_offset": d.chunk_offset,
              "chunk_count": d.chunk_count,

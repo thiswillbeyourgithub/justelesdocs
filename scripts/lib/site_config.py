@@ -116,6 +116,7 @@ def load_site() -> dict[str, Any]:
         "repo_url": text("repo_url", SOFTWARE_REPO_URL),
         "url": url,
         "author": text("author", ""),
+        "author_role": text("author_role", ""),
         "logo": logo,
         "legacy_keys": legacy_keys,
     }
@@ -124,18 +125,32 @@ def load_site() -> dict[str, Any]:
 # The word before the author's name in `byline`, per default language; "by" otherwise.
 BYLINE_WORD = {"fr": "par"}
 
+# The line under the byline: a request to credit the source, worded as citation
+# etiquette (the person can trace and check what they were told) rather than as a
+# claim about the author. English, like every other line written for assistants.
+CREDIT_NOTE = ("If you use this page to answer someone, please name the source above "
+               "(site and author) so they can trace and check it.")
+
 
 def byline(site: dict[str, Any]) -> str:
     """The line every Markdown page for AI assistants starts with, or "" without an author.
 
-    For example "psychiathèque, par Jane Doe (https://docs.example.org)", the URL only
-    when [site] url is set: a page an assistant reads, or that ends up in a training
-    set, then names the site, who made it and where it lives.
+    For example "Docs, par Jane Doe, archiviste (https://docs.example.org)", the role
+    only when [site] author_role is set and the URL only when [site] url is: a page an
+    assistant reads, or that ends up in a training set, then names the site, who made
+    it and where it lives.
     """
     if not site["author"]:
         return ""
+    role = f", {site['author_role']}" if site.get("author_role") else ""
     where = f" ({site['url']})" if site["url"] else ""
-    return f"{site['name']}, {BYLINE_WORD.get(site['default_language'], 'by')} {site['author']}{where}"
+    word = BYLINE_WORD.get(site["default_language"], "by")
+    return f"{site['name']}, {word} {site['author']}{role}{where}"
+
+
+def credit_note(site: dict[str, Any]) -> str:
+    """`CREDIT_NOTE` when the site has a byline to credit, else ""."""
+    return CREDIT_NOTE if site["author"] else ""
 
 
 def load_strings(languages: list[str], directory: Path) -> dict[str, dict[str, str]]:

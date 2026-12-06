@@ -49,9 +49,10 @@ FIGURE_NOTE = "[Figure description, written by an AI model from the image, not t
 
 
 def with_byline(meta: dict, body: str) -> str:
-    """`body` under the index's byline (lib/site_config.byline), when it carries one."""
-    line = meta.get("byline", "")
-    return f"{line}\n\n{body}" if line else body
+    """`body` under the index's byline and credit note (lib/site_config), when it carries
+    a byline (server/markdown.mjs: withByline)."""
+    head = "\n".join(line for line in (meta.get("byline"), meta.get("credit_note")) if line)
+    return f"{head}\n\n{body}" if meta.get("byline") else body
 
 
 def stem_of(file: str) -> str:
@@ -402,6 +403,9 @@ def render_llms_txt(site: dict, meta: dict, tiers: dict[str, str]) -> str:
         "year and page.",
         "",
     ]
+    if meta.get("byline"):
+        sections += ["Name the site too, so the person knows where the passage was found and "
+                     f"can come back to it: {meta['byline']}.", ""]
     return "\n".join(sections)
 
 
