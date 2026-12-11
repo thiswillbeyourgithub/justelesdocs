@@ -13,6 +13,9 @@
      look for when they follow rel=alternate. docker/Caddyfile also sends a Link header
      naming this exact page's twin. -->
 <link rel="alternate" type="text/markdown" title="llms.txt" href="llms.txt">
+<!-- First script of the page, classic and not a module: it tells a reader whose
+     browser is too old why the page fails, even when no module can run. -->
+<script src="compat.js"></script>
 <script src="app-config.js"></script>
 <!-- The version, generated into dist/ by scripts/stage.py from the VERSION file.
      Absent in an unstaged src/ tree, which changelog.js treats as "say nothing". -->

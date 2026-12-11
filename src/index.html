@@ -16,6 +16,9 @@
      look for when they follow rel=alternate. docker/Caddyfile also sends a Link header
      naming this exact page's twin. -->
 <link rel="alternate" type="text/markdown" title="llms.txt" href="llms.txt">
+<!-- First script of the page, classic and not a module: it tells a reader whose
+     browser is too old why the page fails, even when no module can run. -->
+<script src="compat.js"></script>
 <!-- Runtime config. In production Caddy serves the container-rendered version of
      this path from a tmpfs; the file in src/ is the local-dev fallback. Loaded
      before the modules so window.__APP_CONFIG__ exists when they read it. -->

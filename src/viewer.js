@@ -572,6 +572,20 @@ async function render() {
 }
 
 /**
+ * Say on the status line that the document could not be shown.
+ *
+ * Also hands the error to src/compat.js, which turns "x.toHex is not a function" from
+ * an old browser into the banner that tells the reader what to do about it. The error
+ * is caught here, so the banner's own `error` listener never sees it.
+ *
+ * @param {unknown} error - What the load or the render threw.
+ */
+function failed(error) {
+  setStatus(t("viewer_failed", { error: error?.message || error }), true);
+  globalThis.__compat?.note(error);
+}
+
+/**
  * `render`, with a failure said on the status line rather than lost.
  *
  * Everything after boot calls the render from an event handler that does not wait
@@ -584,7 +598,7 @@ async function safeRender() {
   try {
     await render();
   } catch (error) {
-    setStatus(t("viewer_failed", { error: error.message || error }), true);
+    failed(error);
   }
 }
 
@@ -707,7 +721,7 @@ function refreshChrome() {
     }
     await render();
   } catch (error) {
-    setStatus(t("viewer_failed", { error: error.message || error }), true);
+    failed(error);
   }
 })();
 
