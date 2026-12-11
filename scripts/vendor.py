@@ -13,7 +13,7 @@ The cost of vendoring is that upgrades rot silently, so this script exists to ma
 them a single command with a checked result. It is not a package manager: it
 downloads one pinned archive, verifies its SHA-256 against the constant below,
 and extracts an explicit ALLOW-LIST of paths. Anything not on that list stays out,
-which is how a 17 MB release archive becomes a 3.6 MB vendored tree.
+which is how a 17 MB release archive becomes a 4.9 MB vendored tree.
 
 To upgrade: change `PDFJS` (version, url, sha256), run this with `--force`, check
 what changed with `git diff --stat`, and read the release notes for anything that
@@ -72,8 +72,14 @@ class Vendored:
 PDFJS = Vendored(
     name="pdfjs",
     version="6.4.299",
-    url="https://github.com/mozilla/pdf.js/releases/download/v6.4.299/pdfjs-6.4.299-dist.zip",
-    sha256="f2245eb7ef3f674c872fe568a177bfec15874f5c034613e55d8e307f93ebd86d",
+    # The LEGACY build, not the plain one. The plain build targets only the latest
+    # Firefox and Chrome: it calls Uint8Array.prototype.toHex, Map.prototype.getOrInsert,
+    # Math.sumPrecise, Float16Array and others with no fallback, so a browser a few
+    # releases behind (a hospital's managed Chromium 130, say) fails to open any PDF
+    # with "hashOriginal.toHex is not a function". The legacy build is the same API
+    # with core-js polyfills bundled into both pdf.mjs and the worker, ~10% heavier.
+    url="https://github.com/mozilla/pdf.js/releases/download/v6.4.299/pdfjs-6.4.299-legacy-dist.zip",
+    sha256="c894bce53b2f4c3e13141e088c89cc051a1f7118ba4a2c02ec058798ae1303d1",
     members=(
         # The API and its worker. Both are ES modules; app code sets
         # GlobalWorkerOptions.workerSrc to the second one, served same-origin so
@@ -142,7 +148,8 @@ def fetch(target: Vendored, cache: Path) -> Path:
         If the download's digest does not match `target.sha256`.
     """
     cache.mkdir(parents=True, exist_ok=True)
-    archive = cache / f"{target.name}-{target.version}.zip"
+    # Keyed by digest, not version: the plain and legacy pdf.js builds share a version.
+    archive = cache / f"{target.name}-{target.sha256[:16]}.zip"
     if not archive.exists():
         logger.info(f"downloading {target.url}")
         with urllib.request.urlopen(target.url) as response:
@@ -220,6 +227,17 @@ def extract(target: Vendored, archive: Path, root: Path) -> int:
     return written
 
 
+def is_current(target: Vendored, vendor_dir: Path) -> bool:
+    """Whether `vendor_dir/<name>/` was extracted from exactly `target`'s archive.
+
+    Compares the digest the VERSION stamp records, not the version: two archives
+    of one release (pdf.js's plain and legacy builds) carry the same version, and
+    a version check would leave the old one in place without a word.
+    """
+    stamp = vendor_dir / target.name / "VERSION"
+    return stamp.exists() and f"sha256 {target.sha256}" in stamp.read_text(encoding="utf-8")
+
+
 @click.command()
 @click.option("--vendor", "vendor_dir", type=click.Path(path_type=Path),
               default=Path("vendor"), show_default=True,
@@ -234,8 +252,7 @@ def extract(target: Vendored, archive: Path, root: Path) -> int:
 def main(vendor_dir: Path, cache: Path, force: bool) -> None:
     """Vendor the pinned front-end dependencies."""
     for target in TARGETS:
-        stamp = vendor_dir / target.name / "VERSION"
-        if stamp.exists() and target.version in stamp.read_text(encoding="utf-8") and not force:
+        if is_current(target, vendor_dir) and not force:
             logger.info(f"{target.name} {target.version} already vendored; --force to redo")
             continue
         archive = fetch(target, cache)

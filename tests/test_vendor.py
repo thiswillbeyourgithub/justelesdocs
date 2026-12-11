@@ -39,3 +39,15 @@ def test_a_member_climbing_out_of_vendor_refuses_the_archive(tmp_path):
     with pytest.raises(click.ClickException, match="outside"):
         vendor.extract(target(vendor), zipped, tmp_path / "vendor")
     assert not (tmp_path / "escape.txt").exists()
+
+
+def test_a_tree_from_another_archive_of_the_same_version_is_not_current(tmp_path):
+    """Swapping pdf.js's plain build for its legacy one keeps the version: the digest decides."""
+    vendor = load("vendor")
+    t = target(vendor)
+    (tmp_path / "lib").mkdir()
+    stamp = tmp_path / "lib" / "VERSION"
+    stamp.write_text(f"lib {t.version}\n{t.url}\nsha256 {'1' * 64}\n")
+    assert not vendor.is_current(t, tmp_path)
+    stamp.write_text(f"lib {t.version}\n{t.url}\nsha256 {t.sha256}\n")
+    assert vendor.is_current(t, tmp_path)
