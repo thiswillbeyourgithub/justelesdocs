@@ -33,6 +33,8 @@ whose strings it borrows, so it is listening before any module runs. -->
      generated into dist/ by scripts/stage.py from corpus.toml. Before every
      module, because store.js and i18n.js read it at import. -->
 <script src="site-config.js"></script>
+<!-- Reloads a tab the browser kept onto the latest deploy (compares app-version.js). -->
+<script src="update-check.js"></script>
 <!-- Metrics and the development banner, both off unless the container
      environment turns them on. Deferred module: nothing here blocks the page. -->
 <script type="module" src="site.js"></script>
