@@ -84,6 +84,11 @@ HEADER_LINE = re.compile(r'^\s*([A-Za-z-]+)\s+"([^"]*)"\s*$', re.M)
 # from disk rather than proxied, with the Caddyfile's own fallback order.
 API_DOC = "/api/doc/"
 PLACEHOLDER = re.compile(r"\{\$[A-Z_]+:([^}]*)\}")
+# The `header @debug { Name "find" "replace" ... defer }` block: on ?debug=1 the
+# Caddyfile edits a header in place (src/debug.js, the eruda console, needs inline
+# styles and a data: font in the CSP).
+DEBUG_BLOCK = re.compile(r"^\theader @debug\s*\{\n(.*?)^\t\}", re.M | re.S)
+DEBUG_EDIT = re.compile(r'^\s*([A-Za-z-]+)\s+"([^"]*)"\s+"([^"]*)"\s*$', re.M)
 
 
 def strip_comments(text: str) -> str:
@@ -168,6 +173,43 @@ def read_headers(caddyfile: Path) -> dict[str, str]:
             for name, value in HEADER_LINE.findall(block.group(1))}
 
 
+def read_debug_edits(caddyfile: Path) -> list[tuple[str, str, str]]:
+    """The header edits Caddy makes on ?debug=1 responses, for local parity.
+
+    Parameters
+    ----------
+    caddyfile
+        Path to `docker/Caddyfile`.
+
+    Returns
+    -------
+    list[tuple[str, str, str]]
+        (header name, text to find, replacement), in file order. Empty when the file
+        cannot be read or has no `header @debug` block.
+    """
+    try:
+        block = DEBUG_BLOCK.search(strip_comments(caddyfile.read_text(encoding="utf-8")))
+    except OSError:
+        return []
+    return DEBUG_EDIT.findall(block.group(1)) if block else []
+
+
+def headers_for(path: str, headers: dict[str, str],
+                debug_edits: list[tuple[str, str, str]]) -> dict[str, str]:
+    """The headers to send for a request path (query string included).
+
+    Caddy's `@debug query debug=1` matcher, then its find/replace edits.
+    """
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)
+    if "1" not in query.get("debug", []):
+        return headers
+    edited = dict(headers)
+    for name, find, replace in debug_edits:
+        if name in edited:
+            edited[name] = edited[name].replace(find, replace)
+    return edited
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     """Static files from `dist/www`, plus a forward for the routes Caddy proxies."""
 
@@ -176,6 +218,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     routes: dict[str, str] = {}
     hidden: set[str] = set()
     headers_out: dict[str, str] = {}
+    debug_edits: list[tuple[str, str, str]] = []
     timeout: float = 20.0
 
     def _route(self) -> str | None:
@@ -275,7 +318,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         # dist/ is symlinks into a working tree being edited, so caching anything
         # locally means editing a file and reloading the old one.
         self.send_header("Cache-Control", "no-store")
-        for name, value in self.headers_out.items():
+        for name, value in headers_for(self.path, self.headers_out, self.debug_edits).items():
             self.send_header(name, value)
         super().end_headers()
 
@@ -318,6 +361,7 @@ def main(root: Path, port: int, host: str, upstream: str, pages_upstream: str,
                                    "server has no --*-upstream option for.")
     Handler.hidden = read_hidden(caddyfile)
     Handler.headers_out = read_headers(caddyfile)
+    Handler.debug_edits = read_debug_edits(caddyfile)
     logger.info(f"routes from {caddyfile}: " + ", ".join(f"{p} -> {u}" for p, u in sorted(Handler.routes.items())))
     if "Content-Security-Policy" in Handler.headers_out:
         logger.info(f"sending {len(Handler.headers_out)} headers from {caddyfile}, the CSP included")

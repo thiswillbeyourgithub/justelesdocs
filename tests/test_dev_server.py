@@ -46,6 +46,23 @@ def test_hidden_files_and_headers_come_from_the_caddyfile():
     assert "Server" not in headers   # "-Server" is a removal, not a header to send
 
 
+def test_debug_relaxes_the_csp_only_on_debug_1():
+    """?debug=1 (src/debug.js, eruda) gets inline styles and data: fonts, nothing else."""
+    dev = load("dev_server")
+    headers = dev.read_headers(CADDYFILE)
+    edits = dev.read_debug_edits(CADDYFILE)
+    assert edits, "the Caddyfile has a header @debug block"
+    plain = dev.headers_for("/view.html?doc=x", headers, edits)["Content-Security-Policy"]
+    debug = dev.headers_for("/view.html?doc=x&debug=1", headers, edits)["Content-Security-Policy"]
+    assert "'unsafe-inline'" not in plain and "data:;" not in plain.split("font-src")[-1]
+    assert "style-src 'self' 'unsafe-inline';" in debug
+    assert "font-src 'self' data:;" in debug
+    # Scripts stay self-only even in debug mode.
+    assert debug.split("script-src")[1].split(";")[0] == plain.split("script-src")[1].split(";")[0]
+    assert "'unsafe-inline'" not in debug.split("script-src")[1].split(";")[0]
+    assert dev.headers_for("/?debug=0", headers, edits) == headers
+
+
 def test_api_doc_resolves_like_the_caddyfile(tmp_path):
     """`{path}.md`, then `{path}/index.md`, else not_found.md under a 404."""
     import functools

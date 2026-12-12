@@ -22,6 +22,8 @@
 <!-- Red banners for any error nothing caught. Classic, right after compat.js
 whose strings it borrows, so it is listening before any module runs. -->
 <script src="error-banner.js"></script>
+<!-- ?debug=1 only: loads the vendored eruda console. Does nothing otherwise. -->
+<script src="debug.js"></script>
 <!-- Runtime config. In production Caddy serves the container-rendered version of
      this path from a tmpfs; the file in src/ is the local-dev fallback. Loaded
      before the modules so window.__APP_CONFIG__ exists when they read it. -->

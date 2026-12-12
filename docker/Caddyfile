@@ -302,6 +302,18 @@
 		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' {$ANALYTICS_ORIGIN:}; worker-src 'self' blob:; connect-src 'self' {$ANALYTICS_ORIGIN:}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 		-Server
 	}
+	# Debug mode (src/debug.js): on ?debug=1 the page loads the vendored eruda console,
+	# which injects <style> tags and embeds its icon font as a data: URI. For those
+	# responses only, edit the CSP above in place (find/replace, so the policy is not
+	# written twice): allow inline styles and data: fonts. `defer` applies the edit
+	# when the response is written, after the block above has set the header (tested
+	# with caddy 2.10.2 on justelesRCP). Scripts stay 'self' only.
+	# scripts/dev_server.py reads this block too and applies the same edit locally.
+	@debug query debug=1
+	header @debug {
+		Content-Security-Policy "style-src 'self';" "style-src 'self' 'unsafe-inline'; font-src 'self' data:;"
+		defer
+	}
 
 	# It is tempting to give /pdf/* a long max-age since a document's bytes rarely
 	# change. Resist it. The highlight boxes are computed from the exact file that
