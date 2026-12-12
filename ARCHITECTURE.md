@@ -113,7 +113,7 @@ The per-document text files hold each chunk's text, pages and boxes. They are th
 | `view.html`, `viewer.js` | the hit viewer: pdf.js rendering with the matching passage highlighted (a button, or `h`, hides it so the page reads as published), a selectable text layer over the canvas, a click to fill the screen with the page, and one control handing over the whole PDF |
 | `i18n.js` | French and English in one page, `data-i18n` bindings, the chosen language remembered through `store.js`; a corpus may overlay it with `$CORPUS_DIR/strings/<lang>.json` |
 | `theme.js` | auto, light, dark |
-| `tour.js` | the first-visit tour, pointing at real elements |
+| `tour.js` | the first-visit tour, pointing at real elements. `tests/tour_anchors.test.mjs` checks every `STEPS` anchor against `src/index.html`'s ids and every caption key against each language of `i18n.js`; `scripts/check_ui.mjs` opens it in a browser |
 | `paths.js` | the URLs of the served PDFs and of the viewer's own downloads, written once |
 | `prefetch.js` | a speculative download queue, one request at a time |
 | `store.js` | `load` and `save` behind try/catch (a private window with blocked storage throws), every key under the prefix `<site id>.` from `corpus.toml` `[site] id`, with a one-time migration of the corpus's `legacy_keys` to their prefixed names so a returning reader keeps their choices |
