@@ -1481,12 +1481,14 @@ for (const [name, pref] of Object.entries(PREFS)) {
 // The tour types its example into the box and searches it, so the result steps point
 // at real results; `run` without a history entry, and the reader's own question is
 // handed back when the tour ends.
-els.tourBtn?.addEventListener("click", () => trackEvent("tour-start"));
-els.tourBtn?.addEventListener("click", () => startTour({
-  question: () => lastQuestion,
-  closePopups: () => closeFacetPops(),
-  search: (question) => { els.q.value = question; grow(); return run(question, { push: false }); },
-}));
+els.tourBtn?.addEventListener("click", () => {
+  trackEvent("tour-start");
+  startTour({
+    question: () => lastQuestion,
+    closePopups: () => closeFacetPops(),
+    search: (question) => { els.q.value = question; grow(); return run(question, { push: false }); },
+  });
+});
 els.viewToggle?.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-view]");
   if (!button || button.dataset.view === view) return;
