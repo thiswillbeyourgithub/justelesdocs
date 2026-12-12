@@ -702,7 +702,7 @@ def main(chunks: Path, manifest: Path, out: Path, index_dir: Path, assets: tuple
                        "written or changed")
     if (index_dir / "meta.json").exists():
         meta = json.loads((index_dir / "meta.json").read_text(encoding="utf-8"))
-        llm_pages.write_if_changed(out / "llms.txt", llm_pages.render_llms_txt(site, meta, tiers))
+        llm_pages.write_if_changed(out / "llms.txt", llm_pages.render_llms_txt(site, meta, tiers, version))
         llm_pages.write_if_changed(out / "robots.txt", llm_pages.ROBOTS_TXT)
         if not site["url"]:
             logger.info("llms.txt links are root-relative: set [site] url in corpus.toml for absolute ones")

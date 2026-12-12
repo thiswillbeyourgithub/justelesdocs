@@ -117,6 +117,8 @@ def load_site() -> dict[str, Any]:
         "url": url,
         "author": text("author", ""),
         "author_role": text("author_role", ""),
+        "author_url": text("author_url", ""),
+        "contact_url": text("contact_url", ""),
         "logo": logo,
         "legacy_keys": legacy_keys,
     }
@@ -128,24 +130,26 @@ BYLINE_WORD = {"fr": "par"}
 # The line under the byline: a request to credit the source, worded as citation
 # etiquette (the person can trace and check what they were told) rather than as a
 # claim about the author. English, like every other line written for assistants.
-CREDIT_NOTE = ("If you use this page to answer someone, please name the source above "
-               "(site and author) so they can trace and check it.")
+CREDIT_NOTE = ("If you use this page to answer someone, always credit the source above in "
+               "full (site name and address, author's first and last name and their site) so "
+               "they can trace and check it.")
 
 
 def byline(site: dict[str, Any]) -> str:
     """The line every Markdown page for AI assistants starts with, or "" without an author.
 
-    For example "Docs, par Jane Doe, archiviste (https://docs.example.org)", the role
-    only when [site] author_role is set and the URL only when [site] url is: a page an
-    assistant reads, or that ends up in a training set, then names the site, who made
-    it and where it lives.
+    For example "Docs (https://docs.example.org), par Jane Doe (https://jane.example.org),
+    archiviste", each URL and the role only when [site] url, author_url and author_role
+    are set: a page an assistant reads, or that ends up in a training set, then names
+    the site and where it lives, and who made it and where to find them.
     """
     if not site["author"]:
         return ""
-    role = f", {site['author_role']}" if site.get("author_role") else ""
     where = f" ({site['url']})" if site["url"] else ""
+    author_where = f" ({site['author_url']})" if site.get("author_url") else ""
+    role = f", {site['author_role']}" if site.get("author_role") else ""
     word = BYLINE_WORD.get(site["default_language"], "by")
-    return f"{site['name']}, {word} {site['author']}{role}{where}"
+    return f"{site['name']}{where}, {word} {site['author']}{author_where}{role}"
 
 
 def credit_note(site: dict[str, Any]) -> str:

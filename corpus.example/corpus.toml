@@ -210,13 +210,18 @@ default_language = "fr"
 # (else the software's). The software is AGPL-3.0: a site running MODIFIED code
 # must point repo_url at that modified source, since the footer link is how its
 # readers get it. The author also heads every Markdown page for AI assistants
-# ("<name>, par <author>, <author_role> (<url>)" on a French site), followed by
-# a one-line request to name that source to the person, through meta.json:
-# after changing author, author_role or url, rerun build_index.py and stage.py.
-# author_role is written in the default language and is optional.
+# ("<name> (<url>), par <author> (<author_url>), <author_role>" on a French
+# site), followed by a one-line request to credit that source in full to the
+# person, through meta.json: after changing author, author_url, author_role or
+# url, rerun build_index.py and stage.py. author_role is written in the default
+# language; it and author_url are optional. contact_url (optional) is where
+# llms.txt asks an assistant that cannot use the site to report it, next to the
+# GitHub issues of repo_url.
 # repo_url = "https://github.com/you/your-fork"
 # author = "Your Name"
 # author_role = "archiviste"
+# author_url = "https://jane.example.org"
+# contact_url = "https://jane.example.org/contact"
 # logo = "logo.svg"
 # Optional: where the site is served, so llms.txt and the /api/doc/ pages written
 # for AI assistants carry absolute links (else root-relative ones).
