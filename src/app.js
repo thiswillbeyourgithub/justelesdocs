@@ -12,7 +12,7 @@
    elements rather than on the page name wherever that reads honestly. */
 
 import { t, apply, lang, plural, docRefLinks, pdfMenu, isRestricted, figureNote } from "./i18n.js";
-import { setStatus, copyOut, siteUrl, aiFooter } from "./site.js";
+import { setStatus, copyOut, siteUrl, aiFooter, trackEvent } from "./site.js";
 import { load, save } from "./store.js";
 import {
   loadIndex, parseQuery, checkParsedQuery, searchRemote,
@@ -1288,6 +1288,9 @@ async function run(question, { push = true } = {}) {
     const answer = await searchRemote(question, filters, rankingOptions(prefs));
     if (seq !== runSeq) return;   // a newer search was started: its answer is the one
     lastResults = answer.results;
+    // Only a search the reader started (the box, the button): a re-run for a filter,
+    // the back button or the tour is not a new question. The count, never the words.
+    if (push) trackEvent("search", { results: answer.results.length });
     if (!answer.results.length) setStatus("");
     // Before painting, not after: every result row's link carries the current search
     // as its way back, and reads it off location.
@@ -1478,6 +1481,7 @@ for (const [name, pref] of Object.entries(PREFS)) {
 // The tour types its example into the box and searches it, so the result steps point
 // at real results; `run` without a history entry, and the reader's own question is
 // handed back when the tour ends.
+els.tourBtn?.addEventListener("click", () => trackEvent("tour-start"));
 els.tourBtn?.addEventListener("click", () => startTour({
   question: () => lastQuestion,
   closePopups: () => closeFacetPops(),
@@ -1528,7 +1532,10 @@ for (const type of ["pointerover", "focusin"]) {
    themselves. Capture phase, because the page is about to leave. */
 els.results?.addEventListener("click", (event) => {
   const href = pdfBehind(event.target);
-  if (href) prefetcher?.commit(href);
+  if (!href) return;
+  prefetcher?.commit(href);
+  // The PDF's file name: a public catalogue entry, unlike the question that found it.
+  trackEvent("open-document", { file: decodeURIComponent(href.split("/").pop()) });
 }, true);
 
 document.addEventListener("langchange", refreshChrome);

@@ -18,9 +18,10 @@
  * `/?q=<the question>`, and a question asked of a health or legal corpus is exactly the
  * kind of string that must not end up in an analytics database. Auto-tracking
  * would send the full URL. So the tag is loaded with data-auto-track="false" and
- * one page view is sent by hand with the path only, and no click or event tracking
- * is wired at all: a result snippet is document text and a facet value is a subject
- * category, and neither is worth a metric.
+ * one page view is sent by hand with the path only. The few events (trackEvent below:
+ * a search was run, a document opened, the tour started) go through the same path-only
+ * payload and carry counts or a document's file name, never the question, a result
+ * snippet or a facet value.
  *
  * Written by Claude Code.
  */
@@ -54,15 +55,33 @@ function startMetrics() {
     script.integrity = config.sri.trim();
     script.crossOrigin = "anonymous";
   }
-  script.addEventListener("load", () => {
-    try {
-      // Path only. location.search holds the reader's question.
-      window.umami?.track?.((props) => ({ ...props, url: location.pathname }));
-    } catch {
-      // Metrics are never worth an exception on a page that works without them.
-    }
-  });
+  script.addEventListener("load", () => send({}));
   document.head.append(script);
+}
+
+/**
+ * Hand umami one payload, its URL cut to the path: location.search holds the
+ * reader's question, and umami would otherwise send the full address.
+ *
+ * @param {object} extra - Merged over umami's own props ({} for a page view).
+ */
+function send(extra) {
+  try {
+    window.umami?.track?.((props) => ({ ...props, url: location.pathname, ...extra }));
+  } catch {
+    // Metrics are never worth an exception on a page that works without them.
+  }
+}
+
+/**
+ * Record a named umami event, when the tracker is configured and loaded.
+ *
+ * @param {string} name - What happened ("search", "open-document", "tour-start").
+ * @param {object} [data] - Counts or public identifiers only, never what the reader
+ *   typed: the event goes to an analytics database.
+ */
+export function trackEvent(name, data) {
+  send(data ? { name, data } : { name });
 }
 
 // One localStorage key, holding the STARTED_AT the reader dismissed. Storing the stamp
