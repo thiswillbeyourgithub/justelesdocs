@@ -30,11 +30,21 @@
       old_browser: "Votre navigateur est trop ancien pour ce site : certaines pages ne fonctionneront pas. Mettez-le à jour, ou essayez Firefox.",
       old_browser_error: "Une erreur est survenue, probablement parce que votre navigateur est trop ancien. Mettez-le à jour, ou essayez Firefox.",
       old_browser_close: "Fermer",
+      // The red banners of src/error-banner.js, which borrows say() from here so both
+      // classic scripts pick the language the same way.
+      error_load: "Échec du chargement : {0}",
+      error_uncaught: "Erreur : {0}",
+      error_unhandled: "Erreur non gérée : {0}",
+      error_close: "Fermer ce message d'erreur",
     },
     en: {
       old_browser: "Your browser is too old for this site: some pages will not work. Please update it, or try Firefox.",
       old_browser_error: "Something went wrong, most likely because your browser is too old. Please update it, or try Firefox.",
       old_browser_close: "Close",
+      error_load: "Failed to load: {0}",
+      error_uncaught: "Error: {0}",
+      error_unhandled: "Unhandled error: {0}",
+      error_close: "Close this error message",
     },
   };
   var BANNER_ID = "compat-banner";
@@ -84,13 +94,17 @@
     return String(x);
   }
 
-  function note(error) {
-    if (!atRisk) return;
-    var text = describe(error);
-    if (COMPAT_ERROR.test(text)) whenReady(function () { show("old_browser_error", text); });
+  /* Whether this banner explains `error`: src/error-banner.js asks, so a missing API on
+     an old browser gets the sentence that says what to do rather than a raw red one. */
+  function blames(error) {
+    return atRisk && COMPAT_ERROR.test(describe(error));
   }
 
-  g.__compat = { outdated: outdated, atRisk: atRisk, note: note };
+  function note(error) {
+    if (blames(error)) whenReady(function () { show("old_browser_error", describe(error)); });
+  }
+
+  g.__compat = { outdated: outdated, atRisk: atRisk, note: note, blames: blames, say: say };
 
   if (outdated) whenReady(function () { show("old_browser", "no Array.prototype.toSorted"); });
   if (g.addEventListener) {

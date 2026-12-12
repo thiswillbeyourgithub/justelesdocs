@@ -13,8 +13,11 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-const SOURCE = readFileSync(
-  resolve(dirname(fileURLToPath(import.meta.url)), "..", "src", "compat.js"), "utf8");
+const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "..", "src");
+const SOURCE = readFileSync(resolve(SRC, "compat.js"), "utf8");
+// src/error-banner.js, the red banners, borrows compat.js's strings and defers to it
+// for the errors it explains, so the two are tested together, in page order.
+const BANNERS = readFileSync(resolve(SRC, "error-banner.js"), "utf8");
 
 /** Just enough DOM for compat.js: one body, elements with children and attributes. */
 function fakeDocument(lang) {
@@ -47,17 +50,23 @@ function fakeDocument(lang) {
  *   (Node 22 has no Uint8Array.prototype.toHex either).
  * @param {string} [opts.lang] - The page's <html lang>.
  * @param {object} [opts.site] - window.__SITE__.
+ * @param {boolean} [opts.banners] - Also run error-banner.js after it, as pages do.
  */
-function run({ drop = [], current = false, lang = "fr", site } = {}) {
+function run({ drop = [], current = false, lang = "fr", site, banners = false } = {}) {
   const document = fakeDocument(lang);
+  // type -> one function calling every listener added for it, in order.
   const listeners = {};
   const ctx = vm.createContext({
     document, __SITE__: site,
-    addEventListener: (type, fn) => { listeners[type] = fn; },
+    addEventListener: (type, fn) => {
+      const before = listeners[type];
+      listeners[type] = before ? (e) => { before(e); fn(e); } : fn;
+    },
   });
   if (current) vm.runInContext("Uint8Array.prototype.toHex ||= function () {};", ctx);
   for (const path of drop) vm.runInContext(`delete ${path}`, ctx);
   vm.runInContext(SOURCE, ctx);
+  if (banners) vm.runInContext(BANNERS, ctx);
   const banner = () => document.getElementById("compat-banner");
   return { ctx, banner, listeners };
 }
@@ -114,4 +123,63 @@ test("the corpus overlay replaces the sentence, and the close button removes it"
   assert.equal(close.attributes["aria-label"], "Close");
   close.handlers.click();
   assert.equal(banner(), null);
+});
+
+/* The red banners. */
+
+const reds = (ctx) => {
+  const stack = ctx.document.getElementById("banners");
+  return stack ? stack.children : [];
+};
+
+test("an uncaught error on a current browser gets a red banner naming the file, in the page language", () => {
+  const { ctx, listeners, banner } = run({ current: true, banners: true, lang: "en" });
+  listeners.error({ message: "boom", filename: "https://docs.example.org/app.js", lineno: 12 });
+  assert.equal(reds(ctx).length, 1);
+  assert.equal(reds(ctx)[0].children[0].textContent, "Error: boom (app.js:12)");
+  assert.equal(reds(ctx)[0].attributes.role, "alert");
+  assert.equal(banner(), null, "no amber banner: a current browser is not to blame");
+});
+
+test("an unhandled rejection and a script that failed to load get theirs, in French", () => {
+  const { ctx, listeners } = run({ current: true, banners: true, lang: "fr" });
+  listeners.unhandledrejection({ reason: new Error("HTTP 500") });
+  listeners.error({ target: { tagName: "SCRIPT", src: "/app.js", dataset: {} } });
+  assert.deepEqual([...reds(ctx)].map((b) => b.children[0].textContent),
+                   ["Erreur non gérée : HTTP 500", "Échec du chargement : /app.js"]);
+});
+
+test("the same error twice is one banner with a counter, and × frees it", () => {
+  const { ctx, listeners } = run({ current: true, banners: true });
+  listeners.error({ message: "boom" });
+  listeners.error({ message: "boom" });
+  assert.equal(reds(ctx).length, 1);
+  assert.equal(reds(ctx)[0].children[1].textContent, " (×2)");
+  reds(ctx)[0].children[2].handlers.click();
+  assert.equal(reds(ctx).length, 0);
+  listeners.error({ message: "boom" });
+  assert.equal(reds(ctx).length, 1, "dismissed, so the next one shows again");
+});
+
+test("left alone: an image, the optional umami tag, an opaque cross-origin error", () => {
+  const { ctx, listeners } = run({ current: true, banners: true });
+  listeners.error({ target: { tagName: "IMG", src: "/x.png", dataset: {} } });
+  listeners.error({ target: { tagName: "SCRIPT", src: "https://u.example.org/script.js", dataset: { optional: "1" } } });
+  listeners.error({ message: "Script error." });
+  assert.equal(reds(ctx).length, 0);
+});
+
+test("a missing API on an old browser gets the amber sentence, not a red banner", () => {
+  const { ctx, listeners, banner } = run({ drop: CHROMIUM_130, banners: true });
+  listeners.error({ error: new TypeError("hashOriginal.toHex is not a function"), message: "x" });
+  assert.ok(banner());
+  assert.equal(reds(ctx).length, 0);
+  listeners.error({ error: new Error("Network error"), message: "Network error" });
+  assert.equal(reds(ctx).length, 1, "anything else is still shown in red");
+});
+
+test("no more than six distinct banners", () => {
+  const { ctx, listeners } = run({ current: true, banners: true });
+  for (let i = 0; i < 10; i++) listeners.error({ message: `e${i}` });
+  assert.equal(reds(ctx).length, 6);
 });

@@ -40,6 +40,8 @@ function startMetrics() {
   if (!set(config.url) || !set(config.websiteId)) return;
   const script = document.createElement("script");
   script.defer = true;
+  // An ad blocker often refuses it: error-banner.js must not call that a failure.
+  script.dataset.optional = "1";
   script.src = config.url.trim();
   script.setAttribute("data-website-id", config.websiteId.trim());
   // Off by default, and only "false" turns it off: an unset or misspelt value
