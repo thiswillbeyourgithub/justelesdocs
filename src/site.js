@@ -198,18 +198,31 @@ const REPO_URL = SITE.repo_url || "";
  */
 function fillTemplate(el, template, nodes) {
   el.textContent = "";
-  for (const part of template.split(/(\{[a-z_]+\})/i)) {
+  // Digits are allowed after the first letter so numbered slots ({site2}) work.
+  for (const part of template.split(/(\{[a-z][a-z0-9_]*\})/i)) {
     if (!part) continue;
     const name = part.startsWith("{") && part.endsWith("}") ? part.slice(1, -1) : null;
     el.append(name && nodes[name] ? nodes[name] : part);
   }
 }
 
-/** Fill `el` with the sister-site sentence, or hide it when the corpus names none. */
+/**
+ * Fill `el` with the sister-site sentence, or hide it when the corpus names none.
+ *
+ * A corpus can name up to two sister sites: foot_sister_* fills {site} and the
+ * optional foot_sister2_* fills {site2}, so each language words the pair as its
+ * grammar wants ("Sites frères : {site}, ... et {site2}, ..."). A slot whose URL is
+ * not http is left out of the nodes, and the line is hidden unless the first one is
+ * set (a second sister alone has no sentence of its own to live in).
+ */
 function fillSister(el) {
-  const url = t("foot_sister_url");
-  el.hidden = !isHttpUrl(url);
-  fillTemplate(el, t("foot_sister"), { site: externalLink(url, t("foot_sister_name") || url) });
+  const nodes = {};
+  for (const [slot, key] of [["site", "foot_sister"], ["site2", "foot_sister2"]]) {
+    const url = t(`${key}_url`);
+    if (isHttpUrl(url)) nodes[slot] = externalLink(url, t(`${key}_name`) || url);
+  }
+  el.hidden = !nodes.site;
+  fillTemplate(el, t("foot_sister"), nodes);
 }
 
 // Built once and then repainted on every language change. Rebuilding the whole footer

@@ -329,10 +329,14 @@ const STRINGS = {
     foot_contact_url: "",
     // Optional: a sister site, after the author line. {site} is filled by site.js
     // with a link to foot_sister_url named foot_sister_name; with no URL the line is
-    // hidden, so a corpus that names no sister shows nothing.
+    // hidden, so a corpus that names no sister shows nothing. A second sister,
+    // also optional, fills {site2} from foot_sister2_url and foot_sister2_name,
+    // which the corpus's own foot_sister sentence then has to mention.
     foot_sister: "Site frère : {site}.",
     foot_sister_name: "",
     foot_sister_url: "",
+    foot_sister2_name: "",
+    foot_sister2_url: "",
     // Optional: where the credit's repository link lands in this language (say, a
     // README in it). Blank means the repository itself; the issue link always does.
     foot_repo_url: "",
@@ -547,6 +551,8 @@ const STRINGS = {
     foot_sister: "Sister site: {site}.",
     foot_sister_name: "",
     foot_sister_url: "",
+    foot_sister2_name: "",
+    foot_sister2_url: "",
     // Optional: where the credit's repository link lands in this language (say, a
     // README in it). Blank means the repository itself; the issue link always does.
     foot_repo_url: "",
