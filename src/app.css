@@ -30,15 +30,14 @@
   /* Same hue as --accent as an "R G B" triple, so rgb(var(--accent-rgb) / a) can
      derive translucent variants (the tour glow, the highlight fills) from one
      source colour. CSS cannot extract channels from a hex var, so this must be
-     kept in step with --accent by hand. */
+     kept in step with --accent by hand. Dark does NOT redefine either: the same
+     #8a5cf0 violet serves both themes (a paler one reads as pink at night). */
   --accent-rgb: 138 92 240;
   --line: #e4e7ec;
   --card: #f7f8fa;
   --d-bg: #14161a;
   --d-fg: #e7e9ee;
   --d-muted: #9aa2b1;
-  --d-accent: #b48bff;
-  --d-accent-rgb: 180 139 255;
   --d-line: #2a2e37;
   --d-card: #1c1f26;
   /* The matched passage is FRAMED, not filled. A translucent wash over the words
@@ -70,17 +69,15 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: var(--d-bg); --fg: var(--d-fg); --muted: var(--d-muted);
-    --accent: var(--d-accent); --accent-rgb: var(--d-accent-rgb);
     --line: var(--d-line); --card: var(--d-card);
     --page-invert: invert(1) hue-rotate(180deg);
     --hit-blend: screen;
-    --hit-fill: rgb(var(--d-accent-rgb) / 0.40);
+    --hit-fill: rgb(var(--accent-rgb) / 0.40);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: var(--d-bg); --fg: var(--d-fg); --muted: var(--d-muted);
-  --accent: var(--d-accent); --accent-rgb: var(--d-accent-rgb);
   --line: var(--d-line); --card: var(--d-card);
   --page-invert: invert(1) hue-rotate(180deg);
   --hit-blend: screen;
@@ -89,7 +86,7 @@
      takes away, so the same alpha reads weaker on the inverted page. Matched by eye
      against the light crop rather than by arithmetic, since the two blends are not
      comparable numerically. */
-  --hit-fill: rgb(var(--d-accent-rgb) / 0.40);
+  --hit-fill: rgb(var(--accent-rgb) / 0.40);
 }
 * { box-sizing: border-box; }
 /* overscroll-behavior-x stops a horizontal trackpad swipe from pulling the page
