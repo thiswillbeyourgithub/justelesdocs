@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["click", "loguru", "numpy", "onnxruntime-gpu", "tokenizers"]
+# dependencies = ["click", "loguru", "numpy", "onnxruntime-gpu", "tokenizers==0.23.3"]
 # ///
 # onnxruntime-GPU, not the CPU-only onnxruntime the VPS runs, for the reason
 # ../justelesRCP/src/embed-rcp.py documents at length: this is the OFFLINE bake and

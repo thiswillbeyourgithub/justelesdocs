@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["click", "loguru", "numpy", "onnxruntime", "tokenizers"]
+# dependencies = ["click", "loguru", "numpy", "onnxruntime", "tokenizers==0.23.3"]
 # ///
 """Measure retrieval quality against the eval set, exactly, before choosing anything.
 

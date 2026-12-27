@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["click", "loguru", "numpy", "onnxruntime", "tokenizers"]
+# dependencies = ["click", "loguru", "numpy", "onnxruntime", "tokenizers==0.23.3"]
 # ///
 """Measure whether the page a chunk sits on should have a say in its rank.
 

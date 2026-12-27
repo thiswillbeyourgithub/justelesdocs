@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["click", "loguru", "pymupdf==1.28.2", "pymupdf-layout==1.28.2", "tokenizers"]
+# dependencies = ["click", "loguru", "pymupdf==1.28.2", "pymupdf-layout==1.28.2", "tokenizers==0.23.3"]
 # ///
 """Split the guideline corpus into embeddable chunks with page and bbox provenance.
 
