@@ -176,7 +176,7 @@ def census(jobs: int, reuse: bool) -> None:
         with Pool(jobs) as pool:
             rows = [r for doc in pool.imap(scan, sorted(CORPUS.glob("*.pdf")), chunksize=2) for r in doc]
         with CENSUS.open("w", newline="") as f:
-            w = csv.DictWriter(f, CENSUS_FIELDS, delimiter="\t")
+            w = csv.DictWriter(f, CENSUS_FIELDS, delimiter="\t", lineterminator="\n")
             w.writeheader()
             w.writerows(rows)
     rows = read_tsv(CENSUS)
