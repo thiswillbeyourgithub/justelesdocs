@@ -25,24 +25,24 @@ BASE = dict(target_tokens=512, overlap_tokens=0, tokenizer_name=TOKENIZER, bound
 
 # arm -> (the CLI flags it stands for, overrides of BASE, expected source_hash of GOLDEN_BYTES)
 ARMS = {
-    "default": ({}, "67c2f64ce1278f6bb28a17993b17b1beb9e9731d70f9d05ad888af5955b54891"),
+    "default": ({}, "6802f989bb4b8e4b2ff50b6c9405770f08940f41d948764981a9942abe3d37e5"),
     "t256-o26": ({"target_tokens": 256, "overlap_tokens": 26},
-                 "8cc0e4741a95188c5f93072d579b10730413d2185a65e4321357fdf957f393b8"),
-    "greedy": ({"boundaries": False}, "d76436b8e35982f8685636b15b7f98c99db587407cf33a98aa794572ffad676a"),
-    "paragraph-first": ({"sections": False}, "93465fa97c6a30520ea6736c5acdd281626f10c3b1fadf7bd9f79d6f4cecd7e4"),
-    "headings": ({"heading_tokens": 60}, "e606dd902c130cc90c05a06eb1676afe8c3187fb1335352e132b6e899809a6d5"),
-    "page": ({"page_chunks": True}, "e70312a328b6d728d76f59c01323c94adebaaa56013f45b4f5dcd46bcce33956"),
-    "section": ({"section_chunks": True}, "527f8dad80f043386ac2ce9c73af63a5e9c1edc0050714cb8d2c93fd7bcfb39c"),
+                 "5084efdb68d84ea44df90be8cb66d8d33e787bc0292ae648cb0e5dc69755d35a"),
+    "greedy": ({"boundaries": False}, "f374e4a908b4f673112e5786c963e42753e2426406228c1943ca4bd48a88c0e6"),
+    "paragraph-first": ({"sections": False}, "13db00d2964fcd356c7547447df5048760e4243c0d538f7c663ca9ed738a2da7"),
+    "headings": ({"heading_tokens": 60}, "40cd8d99d6389bf3355cdb474b555329f49a5c311fb916494e4eef2305dbb6f6"),
+    "page": ({"page_chunks": True}, "04613205b6ef495b486680f26b5f1a3329a1a5773d49d738c9909bb4f527cee2"),
+    "section": ({"section_chunks": True}, "eb4cc8df5f6257c6d352f245f909ca433d209e5909bc2539ca5cb58ee33fa2d0"),
     "overlap-at-boundaries": ({"overlap_tokens": 51, "overlap_boundaries": True},
-                              "27c5ca02fc52537f84c22f19a3938b24620ea8102f612f0c8e62fdbdbdd9af6e"),
+                              "8f1941837f3dd5e41137665edde2498e32de9e26b0e2cc47adaaf1e46c58326f"),
     "no-tables": ({"tables": False, "table_layout": None},
-                  "912a858a0d10bb8f1b1f7c82cf41e39df007b77c9d0da381d3afdc49c239e899"),
+                  "dacd8096e688cab65565a9ed258bfffacc433d2fcc3ce5664b843be233f6004c"),
 }
 GOLDEN_BYTES = b"%PDF-1.7 golden bytes\n"
 
 
 def test_the_format_version_is_the_one_these_values_were_taken_at(chunk):
-    assert chunk.CHUNK_FORMAT_VERSION == 25, \
+    assert chunk.CHUNK_FORMAT_VERSION == 26, \
         "a format bump moves every source_hash: recompute ARMS in the same commit"
 
 

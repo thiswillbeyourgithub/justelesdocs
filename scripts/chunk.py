@@ -201,7 +201,13 @@ from lib.corpus import corpus_path, in_corpus
 #    order OCR jitter gave it; line_break_flags requires textual confirmation
 #    (sentence end or dictionary headword) on top of the geometric short-line
 #    signal, so a dictionary entry's wrapped lines join into one paragraph.
-CHUNK_FORMAT_VERSION = 25
+# 26: break_strengths measures the GAP between rows (next.top - prev.bottom)
+#    instead of the top-to-top pitch, because OCR bboxes overlap vertically and
+#    a tall bbox inflated the pitch without real whitespace; HEADING_SIZE rises
+#    to 1.25 with a 100-char ceiling, because OCR font size jitter pushed body
+#    rows over the old 1.15 threshold; BULLET_START drops the em dash, which
+#    introduces synonym lines in French dictionaries rather than bullet points.
+CHUNK_FORMAT_VERSION = 26
 
 
 def load_tokenizer(path: Path) -> Tokenizer:

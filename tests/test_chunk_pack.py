@@ -578,3 +578,86 @@ def test_paragraph_preferred_packing_keeps_the_heading_with_what_precedes_it(
     assert [len(c.rows) for c in packed] == [4, 2]
     assert "Tarifications" in packed[0].text
     assert packed[1].text.startswith("- premiere")
+
+
+def test_an_em_dash_opens_a_synonym_line_not_a_bullet(chunk):
+    """Format 26: the em dash (U+2014) is excluded from BULLET_START.
+
+    In French dictionaries the em dash introduces synonym lines ("— synonyme"),
+    not bullet points. Treating it as a bullet scored every synonym line as a
+    block break (score 2), scattering newlines through dictionary entries.
+    """
+    from lib.chunk_text import BULLET_START
+    assert not BULLET_START.match("— Confusion mentale")
+    assert not BULLET_START.match("— synonyme de")
+    # The hyphen and en dash still match: they are real list markers.
+    assert BULLET_START.match("- premier point")
+    assert BULLET_START.match("– second point")
+
+
+def test_a_long_row_is_not_a_heading_however_large_its_font(chunk):
+    """Format 26: HEADING_MAX_CHARS caps heading candidates at 100 characters.
+
+    OCR font size jitter pushes body rows over HEADING_SIZE; without a length
+    ceiling a 120-character body row in 14pt type scores 3 in break_strengths,
+    the strongest boundary there is. A heading is a label, not a paragraph.
+    """
+    long_text = "mot " * 30  # 120 chars, well over HEADING_MAX_CHARS
+    rows = [
+        chunk.Row(page=0, bbox=(72.0, 100.0, 500.0, 112.0), text="corps de texte normal", size=10.0),
+        chunk.Row(page=0, bbox=(72.0, 112.0, 500.0, 124.0), text="corps de texte normal", size=10.0),
+        chunk.Row(page=0, bbox=(72.0, 124.0, 500.0, 140.0), text=long_text.strip(), size=14.0),
+        chunk.Row(page=0, bbox=(72.0, 140.0, 500.0, 152.0), text="corps de texte normal", size=10.0),
+    ]
+    flags = chunk.heading_flags(rows)
+    assert flags == [False, False, False, False], flags
+
+
+def test_a_short_row_with_a_large_font_is_still_a_heading(chunk):
+    """Format 26: the length ceiling does not suppress real short headings."""
+    rows = [
+        chunk.Row(page=0, bbox=(72.0, 100.0, 500.0, 112.0), text="corps de texte normal", size=10.0),
+        chunk.Row(page=0, bbox=(72.0, 112.0, 500.0, 112.0), text="corps de texte normal", size=10.0),
+        chunk.Row(page=0, bbox=(72.0, 124.0, 500.0, 140.0), text="Chapitre 3", size=14.0),
+        chunk.Row(page=0, bbox=(72.0, 140.0, 500.0, 152.0), text="corps de texte normal", size=10.0),
+    ]
+    flags = chunk.heading_flags(rows)
+    assert flags == [False, False, True, False], flags
+
+
+def test_overlapping_bboxes_do_not_make_a_paragraph_break(chunk):
+    """Format 26: paragraph breaks use the GAP (next.top - prev.bottom), not the
+    top-to-top pitch.
+
+    OCR inflates line bboxes until consecutive lines overlap. A tall bbox on the
+    previous row inflates the top-to-top pitch without any real whitespace
+    between the lines. Row 1 has a 30pt-tall bbox, so the top-to-top pitch is
+    28pt (over the old 1.35 * 13.6 = 18.4 threshold), but the actual gap is
+    negative: the boxes overlap by 2pt. No paragraph break.
+    """
+    rows = [
+        chunk.Row(page=0, bbox=(72.0, 100.0, 500.0, 130.0), text="premiere ligne avec une bbox haute", size=10.0),
+        chunk.Row(page=0, bbox=(72.0, 128.0, 500.0, 140.0), text="deuxieme ligne qui chevauche", size=10.0),
+        chunk.Row(page=0, bbox=(72.0, 140.0, 500.0, 152.0), text="troisieme ligne normale", size=10.0),
+        chunk.Row(page=0, bbox=(72.0, 152.0, 500.0, 164.0), text="quatrieme ligne normale", size=10.0),
+    ]
+    strengths = chunk.break_strengths(rows)
+    # Row 1: gap = 128 - 130 = -2 (overlap), no paragraph break despite top pitch of 28.
+    # Row 2: gap = 140 - 140 = 0, no break.
+    # Row 3: gap = 152 - 152 = 0, no break.
+    assert strengths[1] < 2, f"row 1 should not be a paragraph break: {strengths}"
+    assert strengths[2] < 2, f"row 2 should not be a paragraph break: {strengths}"
+    assert strengths[3] < 2, f"row 3 should not be a paragraph break: {strengths}"
+
+
+def test_a_real_gap_between_rows_is_a_paragraph_break(chunk):
+    """Format 26: a gap of half a line pitch or more still flags a paragraph."""
+    rows = [
+        chunk.Row(page=0, bbox=(72.0, 100.0, 500.0, 112.0), text="fin du paragraphe.", size=10.0),
+        chunk.Row(page=0, bbox=(72.0, 112.0, 500.0, 124.0), text="ligne normale", size=10.0),
+        chunk.Row(page=0, bbox=(72.0, 124.0, 500.0, 136.0), text="ligne normale", size=10.0),
+        # Gap of 10pt (146 - 136), well over 0.5 * ~12 = 6pt threshold.
+        chunk.Row(page=0, bbox=(72.0, 146.0, 500.0, 158.0), text="nouveau paragraphe", size=10.0),
+    ]
+    strengths = chunk.break_strengths(rows)
+    assert strengths[3] >= 2, f"row 3 should be a paragraph break: {strengths}"
