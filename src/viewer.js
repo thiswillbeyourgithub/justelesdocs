@@ -49,11 +49,13 @@ const els = {
   back: document.getElementById("back"),
   pageText: document.getElementById("pagetext"),
   pageMenu: document.getElementById("page-menu"),
+  copySubmenu: document.getElementById("copy-submenu"),
   hlBtn: document.getElementById("hl-btn"),
   textBtn: document.getElementById("text-btn"),
   copyBtn: document.getElementById("copy-btn"),
   aiBtn: document.getElementById("ai-btn"),
   citeBtn: document.getElementById("cite-btn"),
+  copyImageBtn: document.getElementById("copy-image-btn"),
   fullBtn: document.getElementById("full-btn"),
 };
 
@@ -280,6 +282,9 @@ function paintPage() {
   els.aiBtn.title = t("copy_ai_title");
   els.aiBtn.hidden = els.copyBtn.hidden;
   els.citeBtn.textContent = t("copy_citation");
+  els.copyImageBtn.textContent = t("copy_image");
+  // The page image only exists in image mode: in text mode the canvas is hidden.
+  els.copyImageBtn.hidden = textMode;
   els.fullBtn.textContent = t(expanded ? "fullscreen_off" : "fullscreen_on");
 }
 
@@ -862,12 +867,14 @@ els.scroll.addEventListener("wheel", (event) => {
 // reader wants to see that change rather than the menu over it.
 els.hlBtn.addEventListener("click", () => {
   els.pageMenu.open = false;
+  els.copySubmenu.open = false;
   highlights = !highlights;
   save(HIGHLIGHTS_KEY, highlights ? "on" : "off");
   paintPage();
 });
 els.textBtn.addEventListener("click", () => {
   els.pageMenu.open = false;
+  els.copySubmenu.open = false;
   textMode = !textMode;
   save(TEXT_MODE_KEY, textMode ? "on" : "off");
   paintPage();
@@ -875,6 +882,7 @@ els.textBtn.addEventListener("click", () => {
 });
 els.fullBtn.addEventListener("click", () => {
   els.pageMenu.open = false;
+  els.copySubmenu.open = false;
   void setExpanded(!expanded);
 });
 /**
@@ -890,9 +898,10 @@ function currentCitation() {
   return citation(doc, pages, Number(doc.pages) || pageCount);
 }
 
-/** site.js's copyOut, closing the menu the button sat in first. */
+/** site.js's copyOut, closing the menus the button sat in first. */
 function copyOut(make, doneKey) {
   els.pageMenu.open = false;
+  els.copySubmenu.open = false;
   return copyText(make, doneKey);
 }
 
@@ -913,6 +922,26 @@ els.copyBtn.addEventListener("click", () => copyOut(
   async () => `${await passageText()}\n\n${currentCitation()}`, "copied"));
 els.citeBtn.addEventListener("click", () => copyOut(currentCitation, "citation_copied"));
 els.aiBtn.addEventListener("click", () => copyOut(passageForAi, "ai_copied"));
+
+/**
+ * Copy the page image to the clipboard.
+ *
+ * The canvas holds the page as rendered (at the device pixel ratio), so the
+ * clipboard gets the same pixels the reader sees. Only offered in image mode:
+ * in text mode the canvas is hidden and there is no image to copy.
+ */
+els.copyImageBtn.addEventListener("click", async () => {
+  els.pageMenu.open = false;
+  els.copySubmenu.open = false;
+  try {
+    const blob = await new Promise((resolve) => els.canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("canvas.toBlob returned null");
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    setStatus(t("image_copied"));
+  } catch (error) {
+    setStatus(t("copy_failed", { error: error.message || error }), true);
+  }
+});
 /* Whether the last click on an arrow turned a page or was refused, which is what the
    note under that arrow is about. Read rather than recomputed, because the note's
    handler runs after the one that moves the page: asking "is this the edge?" there

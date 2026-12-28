@@ -1456,6 +1456,7 @@ if (target) {
       value: { writeText: async (text) => { window.__copied = text; } } });
   });
   await viewer.click("#page-menu > summary");
+  await viewer.click("#copy-submenu > summary");
   await viewer.click("#copy-btn");
   await viewer.waitForTimeout(300);
   const copied = (await viewer.evaluate(() => window.__copied)) || "";
@@ -1473,6 +1474,7 @@ if (target) {
         copiedRef);
   await viewer.evaluate(() => { window.__copied = null; });
   await viewer.click("#page-menu > summary");
+  await viewer.click("#copy-submenu > summary");
   await viewer.click("#cite-btn");
   await viewer.waitForTimeout(300);
   check((await viewer.evaluate(() => window.__copied)) === copiedRef,

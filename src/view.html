@@ -127,9 +127,20 @@ whose strings it borrows, so it is listening before any module runs. -->
       <div class="page-menu-items">
         <button class="plain" id="hl-btn" aria-pressed="true"></button>
         <button class="plain" id="text-btn" aria-pressed="false"></button>
-        <button class="plain" id="copy-btn"></button>
-        <button class="plain" id="cite-btn"></button>
-        <button class="plain" id="ai-btn"></button>
+        <!-- The four copy actions behind one submenu, so the page menu stays a
+             short list: the reader who wants to copy picks what to copy rather
+             than scanning four buttons that all say "Copier". A <details> like
+             the page menu itself, so it closes on Escape and on a click
+             elsewhere (i18n.js: closeMenus). -->
+        <details class="copy-submenu" id="copy-submenu">
+          <summary class="plain" data-i18n="copy_menu"></summary>
+          <div class="copy-submenu-items">
+            <button class="plain" id="copy-btn"></button>
+            <button class="plain" id="cite-btn"></button>
+            <button class="plain" id="ai-btn"></button>
+            <button class="plain" id="copy-image-btn"></button>
+          </div>
+        </details>
         <button class="plain" id="full-btn"></button>
       </div>
     </details>

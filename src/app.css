@@ -740,6 +740,36 @@ button.hit-text[aria-expanded="true"]:hover { color: var(--fg); }
 .page-menu-items button:hover { background: rgb(var(--accent-rgb) / .12); color: var(--accent); }
 .page-menu-items button[hidden] { display: none; }
 
+/* The copy submenu, nested inside the page menu. The summary reads as another
+   item of the page menu; the items open to its right on a wide screen and below
+   it on a narrow one, where there is no room to the side. */
+.copy-submenu { position: relative; }
+.copy-submenu > summary {
+  list-style: none; cursor: pointer; border: 0; background: none; text-align: left;
+  padding: .45rem .7rem; border-radius: .3rem; font-size: .9rem;
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+}
+.copy-submenu > summary::-webkit-details-marker { display: none; }
+.copy-submenu > summary::after { content: "▸"; font-size: .7rem; opacity: .6; }
+.copy-submenu[open] > summary::after { content: "▾"; }
+.copy-submenu > summary:hover { background: rgb(var(--accent-rgb) / .12); color: var(--accent); }
+.copy-submenu-items {
+  position: absolute; left: 100%; top: 0; margin-left: .25rem; display: grid;
+  min-width: max-content; background: var(--card); border: 1px solid var(--line);
+  border-radius: .4rem; box-shadow: 0 2px 10px rgb(0 0 0 / .2); padding: .25rem;
+}
+.copy-submenu-items button { border: 0; background: none; text-align: left;
+                             padding: .45rem .7rem; border-radius: .3rem; font-size: .9rem; }
+.copy-submenu-items button:hover { background: rgb(var(--accent-rgb) / .12); color: var(--accent); }
+.copy-submenu-items button[hidden] { display: none; }
+/* On a narrow screen the submenu opens below its summary rather than to the
+   right, where it would run off the screen. */
+@media (max-width: 600px) {
+  .copy-submenu-items { position: static; margin-left: 0; margin-top: .25rem;
+                        box-shadow: none; border-left: 2px solid var(--line);
+                        border-radius: 0; padding-left: .5rem; }
+}
+
 /* "PDF complet (N pages)", opening onto the two things that can be done with it.
    A <details> rather than a <select> or a hand-rolled menu: it is keyboard
    operable, it closes on Escape, and it needs no JavaScript to work. */

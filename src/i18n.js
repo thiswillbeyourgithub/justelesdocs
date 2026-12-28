@@ -212,14 +212,17 @@ const STRINGS = {
     page_menu: "Options de la page",
     hide_highlights: "Cacher le surlignage",
     show_highlights: "Montrer le surlignage",
-    text_mode_on: "Lire la page en texte",
-    text_mode_off: "Revenir à l'image de la page",
-    copy_passage: "Copier le texte du passage",
+    text_mode_on: "Mode texte",
+    text_mode_off: "Mode image",
+    copy_menu: "Copier",
+    copy_passage: "Texte",
     copied: "Texte du passage copié.",
-    copy_citation: "Copier la référence",
+    copy_citation: "Référence",
     citation_copied: "Référence copiée.",
-    copy_ai: "Copier pour une IA",
+    copy_ai: "Pour IA",
     copy_ai_title: "Copie le passage, sa référence et les liens qu'un assistant IA (Claude, ChatGPT, Le Chat...) peut lire pour aller plus loin.",
+    copy_image: "Image",
+    image_copied: "Image de la page copiée.",
     copy_ai_results_title: "Copie un lien vers ces résultats en texte brut, lisible par un assistant IA (Claude, ChatGPT, Le Chat...), qui pourra les lire et les citer.",
     ai_copied: "Copié : collez-le dans votre assistant IA.",
     ai_results: "Résultats de recherche pour « {q} », en texte lisible par une IA : {url}",
@@ -472,14 +475,17 @@ const STRINGS = {
     page_menu: "Page options",
     hide_highlights: "Hide the highlight",
     show_highlights: "Show the highlight",
-    text_mode_on: "Read the page as text",
-    text_mode_off: "Back to the page image",
-    copy_passage: "Copy the passage text",
+    text_mode_on: "Text mode",
+    text_mode_off: "Image mode",
+    copy_menu: "Copy",
+    copy_passage: "Text",
     copied: "Passage text copied.",
-    copy_citation: "Copy the reference",
+    copy_citation: "Reference",
     citation_copied: "Reference copied.",
-    copy_ai: "Copy for an AI",
+    copy_ai: "For AI",
     copy_ai_title: "Copies the passage, its reference and the links an AI assistant (Claude, ChatGPT, Le Chat...) can read to go further.",
+    copy_image: "Image",
+    image_copied: "Page image copied.",
     copy_ai_results_title: "Copies a link to these results as plain text, which an AI assistant (Claude, ChatGPT, Le Chat...) can read and quote.",
     ai_copied: "Copied: paste it into your AI assistant.",
     ai_results: "Search results for \"{q}\", as text an AI can read: {url}",
@@ -812,7 +818,7 @@ export function pdfMenu(doc, { ids = false } = {}) {
  */
 export function closeMenus(inside = null) {
   for (const menu of document.querySelectorAll(
-    "details.pdf-menu, details.doc-search, details.syntax-help, details.page-menu")) {
+    "details.pdf-menu, details.doc-search, details.syntax-help, details.page-menu, details.copy-submenu")) {
     if (!inside || !menu.contains(inside)) menu.open = false;
   }
 }
