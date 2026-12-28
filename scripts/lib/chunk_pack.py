@@ -49,9 +49,17 @@ LINE_BREAK_MARGIN = 1.25
 
 # A row whose font is this much larger than the document's body size is treated as a
 # heading, and a heading belongs with the text UNDER it, so the break goes before it.
-# 1.15 is low enough to catch the common 11pt-body/13pt-heading layout and high
-# enough to ignore the half-point differences that font substitution introduces.
-HEADING_SIZE = 1.15
+# 1.25 rather than 1.15: OCR font size estimates are noisy (on a phone-scanned
+# dictionary the body text spans 9.9 to 14.9 pt at P10-P99), and 1.15 sat inside
+# that noise band, flagging 8% of body rows as headings. 1.25 clears the P95 of
+# body text while still catching the common 11pt-body/14pt-heading layout.
+HEADING_SIZE = 1.25
+
+# A heading row longer than this many characters is body text that the size test
+# mistook for a heading: a real heading is a label, not a paragraph. OCR size
+# jitter pushes some body rows just over HEADING_SIZE, and without this ceiling
+# they score 3 in break_strengths, the strongest boundary there is.
+HEADING_MAX_CHARS = 100
 
 # A heading carried into a chunk that does not contain it is context, and context has
 # to stay small next to the passage it describes. Anything longer than this is not a
@@ -203,12 +211,18 @@ class Chunk:
 
 
 def heading_flags(rows: list[Row]) -> list[bool]:
-    """Say which rows are headings, by type size alone.
+    """Say which rows are headings, by type size and text length.
 
     The single definition of "heading" in this file. `break_strengths` uses it to
     decide where a section starts, and `heading_context` uses it to decide what a
     chunk sits under; if the two ever disagreed, a chunk could be cut at a heading
     that it then refused to carry.
+
+    A row must clear two bars: its font is HEADING_SIZE times the body size, and
+    its text is at most HEADING_MAX_CHARS long. The size bar alone is not enough
+    on OCR'd documents, where font size estimates jitter enough to push body rows
+    over any threshold; the length bar catches the long ones, because a heading
+    is a label and not a paragraph.
 
     Parameters
     ----------
@@ -228,7 +242,12 @@ def heading_flags(rows: list[Row]) -> list[bool]:
     """
     sizes = [row.size for row in rows if row.size > 0]
     body = median(sizes) if sizes else 0.0
-    return [bool(body) and row.size > body * HEADING_SIZE for row in rows]
+    return [
+        bool(body)
+        and row.size > body * HEADING_SIZE
+        and len(row.text) <= HEADING_MAX_CHARS
+        for row in rows
+    ]
 
 
 def heading_context(rows: list[Row]) -> list[list[int]]:
