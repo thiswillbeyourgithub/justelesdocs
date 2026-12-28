@@ -57,7 +57,9 @@ ENGLISH_STOPWORDS = frozenset("the of and to in for is with that on are as at by
 # A row starting with one of these is a list item, which is a structural boundary in
 # the same way a paragraph is: a bullet begins a new statement, and the previous one
 # is complete. Covers the usual glyphs plus "1." / "1)" / "(1)" / "a)" numbering.
-BULLET_START = re.compile(r"^(?:[-–\u2014•▪‣·*o►▶➢]\s|\(?\d{1,2}[.)]\s|[a-z][.)]\s)")
+# The em dash (U+2014) is deliberately excluded: in French dictionaries it
+# introduces synonym lines ("— synonyme"), not bullet points.
+BULLET_START = re.compile(r"^(?:[-–•▪‣·*o►▶➢]\s|\(?\d{1,2}[.)]\s|[a-z][.)]\s)")
 
 # A dictionary headword at the start of a row: a capitalised word, optionally
 # followed by a grammatical tag, then a period. "Amnesie.", "Amimie n.f.",
