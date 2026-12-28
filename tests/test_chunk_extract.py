@@ -195,6 +195,24 @@ def test_sideways_lines_sharing_a_column_still_merge(chunk):
     assert chunk._merge(left, right).vertical is True
 
 
+def test_merge_joins_text_left_to_right_despite_ocr_y_jitter(chunk):
+    """An Android phone scan split "synonyme de « confusion », fut développé"
+    into two OCR lines at y=131 (left half) and y=129 (right half). The y-sort
+    in reading_groups puts the right half first (129 < 131), and _merge used to
+    concatenate in arrival order, reading "« confusion », fut développé synonyme
+    de". The text must read left to right regardless of arrival order."""
+    left_half = chunk.Row(page=0, bbox=(30.0, 131.0, 101.0, 145.0),
+                          text="synonyme de", size=10.0)
+    right_half = chunk.Row(page=0, bbox=(108.0, 129.0, 266.0, 143.0),
+                           text="« confusion », fut développé", size=10.0)
+    # Arrival order: right half first (lower y0), as the y-sort delivers it.
+    merged = chunk._merge(right_half, left_half)
+    assert merged.text == "synonyme de « confusion », fut développé"
+    # And the reverse arrival order gives the same text.
+    merged = chunk._merge(left_half, right_half)
+    assert merged.text == "synonyme de « confusion », fut développé"
+
+
 def test_text_running_the_other_way_is_never_the_same_row(chunk):
     upright = line(chunk, 0, "Tableau 12. Échelles")
     sideways = chunk.Row(page=0, bbox=(72.0, 100.0, 84.0, 112.0), text="Score",

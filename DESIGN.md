@@ -206,6 +206,10 @@ Column names are given once, in the caption, instead of on every row. `runs_acro
 
 Control codes, accents detached from their letter (decided by their box), zero-width characters, U+FFFD and letters a font repurposed are repaired. Ligature codes are decided by a vote over the whole document.
 
+### Chunk format 25: a split visual line reads left to right, and a short line needs textual confirmation
+
+Two fixes from a 543-page dictionary scanned on an Android phone. First, `_merge` joins the pieces of one visual line left to right by x0: OCR line boxes carry vertical jitter, so the y-sort in `reading_groups` can deliver the right half of a line before its left half, and concatenating in arrival order read "« confusion », fut développé synonyme de" instead of "synonyme de « confusion », fut développé". Second, `line_break_flags` requires textual confirmation on top of the geometric short-line signal: the break is kept only when the previous line ends a sentence (`ends_sentence`) or the next line opens a dictionary headword (`DICTIONARY_HEADWORD`, a capitalised word with an optional grammatical tag then a period). A dictionary entry's headwords, synonyms and etymologies are all short lines that stop well short of the margin, and flagging every one scattered newlines through what reads as one entry. The trade-off: a table cell that ends without punctuation and is not followed by a headword is now joined into the flow.
+
 ### Chunking runs one document per core
 
 A process pool, one document per core, because the work is Python-bound and the GIL serialises threads.

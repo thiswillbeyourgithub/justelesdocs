@@ -59,6 +59,16 @@ ENGLISH_STOPWORDS = frozenset("the of and to in for is with that on are as at by
 # is complete. Covers the usual glyphs plus "1." / "1)" / "(1)" / "a)" numbering.
 BULLET_START = re.compile(r"^(?:[-–\u2014•▪‣·*o►▶➢]\s|\(?\d{1,2}[.)]\s|[a-z][.)]\s)")
 
+# A dictionary headword at the start of a row: a capitalised word, optionally
+# followed by a grammatical tag, then a period. "Amnesie.", "Amimie n.f.",
+# "Amok nm.", "Bio." all match; "Freud « l'Amentia »" does not (no period
+# after the first word). Used by `line_break_flags` to keep the newline that
+# opens a new entry while joining the entry's own wrapped lines together.
+DICTIONARY_HEADWORD = re.compile(
+    r"^[A-ZÉÈÀÙÂÊÎÔÛÄËÏÖÜÇ][a-zéèàùâêîôûäëïöüç'’-]+"
+    r"(?:\s+(?:n\.[fm]\.|nm\.|nf\.|[fm]\.|adj\.|v\.|prep\.|adv\.|conj\.|loc\.)|\.)"
+)
+
 # Sentence-final punctuation, the weakest signal of the three and never enough on its
 # own to close a chunk: "Dr." and "n°3." end this way and end nothing.
 SENTENCE_END = re.compile(r"[.!?;:»”\"']\s*$")

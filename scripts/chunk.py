@@ -197,7 +197,11 @@ from lib.corpus import corpus_path, in_corpus
 #    move this number or the cache keeps the old chunks.
 # 24: a bulleted list is split only when no cut outside it is in reach, and an
 #    item only when no cut between items is. See list_cuts.
-CHUNK_FORMAT_VERSION = 24
+# 25: _merge joins a split visual line left-to-right by x0, not in the y-sorted
+#    order OCR jitter gave it; line_break_flags requires textual confirmation
+#    (sentence end or dictionary headword) on top of the geometric short-line
+#    signal, so a dictionary entry's wrapped lines join into one paragraph.
+CHUNK_FORMAT_VERSION = 25
 
 
 def load_tokenizer(path: Path) -> Tokenizer:

@@ -25,24 +25,24 @@ BASE = dict(target_tokens=512, overlap_tokens=0, tokenizer_name=TOKENIZER, bound
 
 # arm -> (the CLI flags it stands for, overrides of BASE, expected source_hash of GOLDEN_BYTES)
 ARMS = {
-    "default": ({}, "da2c91b03d9c35c8f1254bad999dd5661ff0126b984fce95e349eba8786ecb15"),
+    "default": ({}, "67c2f64ce1278f6bb28a17993b17b1beb9e9731d70f9d05ad888af5955b54891"),
     "t256-o26": ({"target_tokens": 256, "overlap_tokens": 26},
-                 "f9ccb4a97882db457cf6a3fded61ba03227dc19584174e950f7971d005a567d8"),
-    "greedy": ({"boundaries": False}, "bc19417244bb387d4f67503addc9bae785897993333e562a4310665e86c2e963"),
-    "paragraph-first": ({"sections": False}, "50898c66ac9d9515822830afdb7f87ef2bdbc71b2123e641b352263f8a9f679f"),
-    "headings": ({"heading_tokens": 60}, "a2fd74fc4ff5443b744cd08375e7451ce40c1e38d4485fdfe188257307da7c9c"),
-    "page": ({"page_chunks": True}, "1da3dd520ece903592cce9fa8bbb14d2f685ae8d171de482fbd6e7597189f39c"),
-    "section": ({"section_chunks": True}, "c79cce03aab8c154d42ab2a64f6c2d31ec54e3d51ebf67a95fb97789045095cc"),
+                 "8cc0e4741a95188c5f93072d579b10730413d2185a65e4321357fdf957f393b8"),
+    "greedy": ({"boundaries": False}, "d76436b8e35982f8685636b15b7f98c99db587407cf33a98aa794572ffad676a"),
+    "paragraph-first": ({"sections": False}, "93465fa97c6a30520ea6736c5acdd281626f10c3b1fadf7bd9f79d6f4cecd7e4"),
+    "headings": ({"heading_tokens": 60}, "e606dd902c130cc90c05a06eb1676afe8c3187fb1335352e132b6e899809a6d5"),
+    "page": ({"page_chunks": True}, "e70312a328b6d728d76f59c01323c94adebaaa56013f45b4f5dcd46bcce33956"),
+    "section": ({"section_chunks": True}, "527f8dad80f043386ac2ce9c73af63a5e9c1edc0050714cb8d2c93fd7bcfb39c"),
     "overlap-at-boundaries": ({"overlap_tokens": 51, "overlap_boundaries": True},
-                              "47ff67a149a97afd83e7d84190bf8721881227a806f4069d2b5b15ca36d059a2"),
+                              "27c5ca02fc52537f84c22f19a3938b24620ea8102f612f0c8e62fdbdbdd9af6e"),
     "no-tables": ({"tables": False, "table_layout": None},
-                  "13d0362e0a6c4dc0adfd8a9ed2827d1cec6030c5b751af61f4a9d0e0fdeada12"),
+                  "912a858a0d10bb8f1b1f7c82cf41e39df007b77c9d0da381d3afdc49c239e899"),
 }
 GOLDEN_BYTES = b"%PDF-1.7 golden bytes\n"
 
 
 def test_the_format_version_is_the_one_these_values_were_taken_at(chunk):
-    assert chunk.CHUNK_FORMAT_VERSION == 24, \
+    assert chunk.CHUNK_FORMAT_VERSION == 25, \
         "a format bump moves every source_hash: recompute ARMS in the same commit"
 
 
@@ -89,15 +89,15 @@ OUTPUTS = {
     "default": (dict(target=60, overlap=0, boundaries=True),
                "888b972895f3ac2f1d1e6a1d4438d0691d5ca74453cc321035490b9d55bd4c90"),
     "greedy-overlap": (dict(target=60, overlap=10),
-                      "d43d64d8d7c1c08692580c7e083d954eb34a223574cf73b76245570b1ac7a11c"),
+                      "b0a746cad0297b7f6b2bdc118c1c6645ca702bec50187099448fcab1af6379e8"),
     "paragraph-first": (dict(target=60, overlap=0, boundaries=True, sections=False),
                        "888b972895f3ac2f1d1e6a1d4438d0691d5ca74453cc321035490b9d55bd4c90"),
     "headings": (dict(target=60, overlap=0, boundaries=True, headings=20),
                 "9d0856c02f4d149341bcef51ebe4dc7f2b4860ea8d7074e236531cd564e24228"),
     "page": (dict(target=60, overlap=0, page_chunks=True),
-            "ab96ba65b480e139fb22254a400991b9b808f1791a8cc5931024457c8842b893"),
+            "b287ddaa8b30b71c095e3b6011afd3e16050e6423f8c4fc13e3fe8290161c884"),
     "section": (dict(target=60, overlap=0, section_chunks=True),
-               "0981cf4522560cf734663509d34054e693d10f663a3dc03ebb962b801419963a"),
+               "5895298e5cc0750455d01e5e55340fb828259adc0fa372ade2f2225fdf2dafc5"),
 }
 
 

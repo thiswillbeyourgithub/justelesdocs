@@ -19,7 +19,8 @@ from tokenizers import Tokenizer
 
 from lib.encoder import MAX_PASSAGE_TOKENS
 from lib.chunk_row import Row, median
-from lib.chunk_text import BULLET_START, SENTENCE_END, SENTENCE_FLOOR, ends_sentence
+from lib.chunk_text import (BULLET_START, DICTIONARY_HEADWORD, SENTENCE_END,
+                            SENTENCE_FLOOR, ends_sentence)
 
 
 # --- Structure detection, used only when packing with --boundaries ----------------
@@ -284,6 +285,17 @@ def line_break_flags(rows: list[Row]) -> list[bool]:
     next word did not fit, so it flags nothing, while a table row is short with
     room for the whole of the next row's first word and then some.
 
+    Since format 25 the geometric signal is necessary but not sufficient: the
+    text must confirm the break. A dictionary's headwords, synonyms and
+    etymologies are all short lines that stop well short of the margin, and
+    flagging every one of them scattered newlines through what reads as one
+    entry. The break is now kept only when the previous line ends a sentence
+    (a paragraph's last line) or the next line opens a dictionary headword
+    (`DICTIONARY_HEADWORD`). A table cell that ends without punctuation and is
+    not followed by a headword is joined into the flow, which is the trade-off
+    this format makes: the dictionary case was measured on a 543-page scan and
+    the table case is rarer in the corpus.
+
     Parameters
     ----------
     rows : list of Row
@@ -323,7 +335,12 @@ def line_break_flags(rows: list[Row]) -> list[bool]:
         # estimate is an average over proportional type: a line that ends one
         # narrow word short of the margin is a wrap, not a decision.
         needed = (len(first) + 1) * width * LINE_BREAK_MARGIN
-        flags[index] = room >= needed
+        if room < needed:
+            continue
+        # Textual confirmation, added in format 25. Geometry alone over-fires on
+        # dictionary entries, where every headword and etymology is a short line.
+        if ends_sentence(previous.text) or DICTIONARY_HEADWORD.match(row.text):
+            flags[index] = True
     return flags
 
 

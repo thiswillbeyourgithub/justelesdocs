@@ -135,11 +135,14 @@ def test_a_chunk_keeps_the_paragraph_breaks_and_reflows_the_rest(chunk):
 
 
 def test_a_line_that_stops_short_with_room_to_spare_ended_on_purpose(chunk):
-    """The bug: a table of one item per line arrived as one line of item names.
+    """A table of one item per line keeps its line breaks.
 
     A handbook page, reduced: rows at x0=91 in a flow whose margin
-    is at 380, each stopping 120 points or more short of it. Nothing else about
-    them says "list": no bullet, no sentence end, no wider gap, no larger type.
+    is at 380, each stopping 120 points or more short of it. Since format 25
+    the geometric signal needs textual confirmation: these cells end on a
+    closing parenthesis, which `ends_sentence` reads as sentence-final, so
+    the break is kept. A cell ending without punctuation would now be joined
+    into the flow (see test_a_short_line_without_textual_confirmation_is_joined).
     """
     rows = [
         flow_row(chunk, 0, 100.0, 91.0, 263.8, "Thermoregulation (Chauffe)", 379.8),
@@ -147,6 +150,40 @@ def test_a_line_that_stops_short_with_room_to_spare_ended_on_purpose(chunk):
         flow_row(chunk, 0, 124.0, 91.0, 222.7, "Plancher (Chaud)", 379.8),
     ]
     assert chunk.line_break_flags(rows) == [False, True, True]
+
+
+def test_a_short_line_without_textual_confirmation_is_joined(chunk):
+    """Format 25: geometry alone no longer flags a break. A dictionary entry's
+    synonym line stops well short of the margin, but it neither ends a sentence
+    nor opens a headword, so it joins the flow instead of scattering newlines.
+    """
+    rows = [
+        flow_row(chunk, 0, 100.0, 68.0, 165.0, "Amnesie", 302.1),
+        flow_row(chunk, 0, 112.0, 68.0, 250.0, "— Confusion mentale, Débilité", 302.1),
+        flow_row(chunk, 0, 124.0, 68.0, 120.0, "Bio", 302.1),
+    ]
+    # "Amnesie" stops 137 points short with room for "—", but it ends without
+    # punctuation and "— Confusion" is not a headword: no break.
+    # "— Confusion mentale, Débilité" stops short too, same reasoning.
+    assert chunk.line_break_flags(rows) == [False, False, False]
+
+
+def test_a_dictionary_headword_opens_a_line(chunk):
+    """Format 25: a row that opens a dictionary headword keeps its newline even
+    when the previous line did not end a sentence. "Amimie n.f." and "Bio."
+    match DICTIONARY_HEADWORD; "(angl." does not (opens with a parenthesis).
+    """
+    rows = [
+        flow_row(chunk, 0, 100.0, 68.0, 250.0, " Lévy-Friesacher, C., 1983", 302.1),
+        flow_row(chunk, 0, 112.0, 68.0, 200.0, "Amimie n.f. (angl. Amimia).", 302.1),
+        flow_row(chunk, 0, 124.0, 68.0, 150.0, "(angl.", 302.1),
+        flow_row(chunk, 0, 136.0, 68.0, 120.0, "Bio.", 302.1),
+    ]
+    flags = chunk.line_break_flags(rows)
+    # Row 1: "Amimie n.f." matches DICTIONARY_HEADWORD -> True
+    # Row 2: "(angl." does not match, previous does not end a sentence -> False
+    # Row 3: "Bio." matches DICTIONARY_HEADWORD -> True
+    assert flags == [False, True, False, True]
 
 
 def test_a_ragged_line_that_ran_out_of_room_is_a_wrap(chunk):

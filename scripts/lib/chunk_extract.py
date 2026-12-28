@@ -429,7 +429,18 @@ def _same_row(left: Row, right: Row) -> bool:
 
 
 def _merge(left: Row, right: Row) -> Row:
-    """Combine two rows of one visual line into a single row."""
+    """Combine two rows of one visual line into a single row.
+
+    Text reads left to right within a visual line, regardless of the order the
+    rows arrived in. OCR line boxes carry vertical jitter: an Android phone
+    scan split "synonyme de « confusion », fut développé" into two lines at
+    y=131 and y=129, and the y-sort in `reading_groups` put the right half
+    before the left one. Concatenating in arrival order read "« confusion »,
+    fut développé synonyme de". Swapping by x0 before joining text fixes the
+    order; the bbox is already order-independent (min and max).
+    """
+    if right.bbox[0] < left.bbox[0]:
+        left, right = right, left
     return Row(
         page=left.page,
         bbox=(
