@@ -31,12 +31,15 @@ from lib.chunk_text import (BULLET_START, DICTIONARY_HEADWORD, SENTENCE_END,
 # an absolute number in points would classify a 9-point annex and a 14-point public
 # leaflet by their type size rather than by their structure.
 
-# A gap between consecutive baselines wider than this many times the document's
-# median baseline pitch starts a new paragraph. 1.35 rather than something tighter
-# because line pitch varies within a paragraph (a line containing a superscript or a
-# formula is taller), and a false break costs more than a missed one: it cuts a
-# sentence in half, which is exactly what this feature exists to stop.
-PARAGRAPH_PITCH = 1.35
+# Whitespace between two consecutive rows, as a share of the document's median
+# line pitch, that starts a new paragraph. Measured as the GAP (next row's top
+# minus previous row's bottom), not as the top-to-top pitch: OCR inflates line
+# bboxes until consecutive lines overlap (on a phone-scanned dictionary the
+# median gap is -4.5 pt, meaning the boxes overlap by 4.5 pt), and a tall bbox
+# on the previous row inflates the top-to-top pitch without any real whitespace
+# between the lines. 0.5 means half a line pitch of clear space; a false break
+# costs more than a missed one, because it cuts a sentence in half.
+PARAGRAPH_GAP = 0.5
 
 # How much room a line must leave at the right margin before that room is read as a
 # deliberate line ending rather than as a word that did not fit: the next row's first
@@ -368,7 +371,10 @@ def break_strengths(rows: list[Row]) -> list[int]:
 
     The PDF says nothing about paragraphs, so structure is inferred from the
     geometry the rows already carry: where the page changes, where the vertical
-    gap widens, where the type gets bigger, and where a list item begins.
+    whitespace between rows widens, where the type gets bigger, and where a list
+    item begins. The whitespace is the GAP between the previous row's bottom and
+    the next row's top, not the top-to-top pitch: OCR bboxes overlap vertically,
+    and a tall bbox inflates the pitch without any real space between the lines.
 
     Scores are ordinal, not additive: 3 is "a reader would call this a new
     section", 2 "a new paragraph or list item", 1 "a sentence ended here", 0
@@ -411,7 +417,7 @@ def break_strengths(rows: list[Row]) -> list[int]:
             score = 1
         if BULLET_START.match(row.text):
             score = 2
-        if pitch and row.page == previous.page and row.bbox[1] - previous.bbox[1] > pitch * PARAGRAPH_PITCH:
+        if pitch and row.page == previous.page and row.bbox[1] - previous.bbox[3] > pitch * PARAGRAPH_GAP:
             score = 2
         if headings[index]:
             score = 3

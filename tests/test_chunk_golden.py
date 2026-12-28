@@ -87,13 +87,13 @@ def digest(chunks):
 # and paragraph-first agree on this PDF because no section here outgrows the budget.
 OUTPUTS = {
     "default": (dict(target=60, overlap=0, boundaries=True),
-               "888b972895f3ac2f1d1e6a1d4438d0691d5ca74453cc321035490b9d55bd4c90"),
+               "f161900a07c8d50778d4a2305e6db94d7a9101238057992f758aed2c092faa33"),
     "greedy-overlap": (dict(target=60, overlap=10),
                       "b0a746cad0297b7f6b2bdc118c1c6645ca702bec50187099448fcab1af6379e8"),
     "paragraph-first": (dict(target=60, overlap=0, boundaries=True, sections=False),
-                       "888b972895f3ac2f1d1e6a1d4438d0691d5ca74453cc321035490b9d55bd4c90"),
+                       "f161900a07c8d50778d4a2305e6db94d7a9101238057992f758aed2c092faa33"),
     "headings": (dict(target=60, overlap=0, boundaries=True, headings=20),
-                "9d0856c02f4d149341bcef51ebe4dc7f2b4860ea8d7074e236531cd564e24228"),
+                "614d741fa2e1844032ca0dc8f584f8257537f0c3fcf2240a9a82d49972a08de9"),
     "page": (dict(target=60, overlap=0, page_chunks=True),
             "b287ddaa8b30b71c095e3b6011afd3e16050e6423f8c4fc13e3fe8290161c884"),
     "section": (dict(target=60, overlap=0, section_chunks=True),
